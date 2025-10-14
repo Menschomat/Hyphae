@@ -1,0 +1,3 @@
+# Configuration for Hyphae
+# Specify the path to the repository you want to analyze.
+repo_path: "/path/to/your/repository"

@@ -47,7 +47,7 @@ class TestGitChatRepository:
         # Verify the commit exists
         commit = repo.repo[commit_sha]
         assert commit is not None
-        assert "Chat: TestUser" in commit.message
+        assert 'Chat: {"sender": "TestUser"' in commit.message
         assert "Hello, world!" in commit.message
     
     def test_get_messages(self):

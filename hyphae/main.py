@@ -3,6 +3,7 @@
 import sys
 import argparse
 from hyphae.app import run_app
+from hyphae.config import get_repo_path
 
 
 def main() -> int:
@@ -36,6 +37,9 @@ def main() -> int:
         return 0
     
     # Default to TUI mode (if no other action was taken)
+    repo_path = get_repo_path()
+    print(f"Analyzing repository at: {repo_path}")
+    
     try:
         run_app()
         return 0
