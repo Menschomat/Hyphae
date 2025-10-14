@@ -266,6 +266,50 @@ class GitChatRepository:
         except (KeyError, pygit2.GitError):
             return False
 
+    def has_remote(self) -> bool:
+        """Check if the repository has any remotes configured."""
+        if not self.repo:
+            return False
+        return bool(list(self.repo.remotes))
+
+    def push_changes(self, remote_name: str = "origin", branch: str = None) -> bool:
+        """Push changes to the specified remote.
+
+        Args:
+            remote_name: Name of the remote to push to.
+            branch: Branch to push (if None, uses current branch).
+
+        Returns:
+            True if push was successful, False otherwise.
+        """
+        if not self.repo:
+            return False
+
+        try:
+            remote = self.repo.remotes[remote_name]
+        except KeyError:
+            # Remote not found
+            return False
+
+        if branch is None:
+            try:
+                branch = self.repo.head.shorthand
+            except pygit2.GitError:
+                # No HEAD, likely an empty repo, but we should have an initial commit
+                return False
+
+        # Credentials are required for pushing
+        # pygit2 requires a callback for credentials, but we'll use None for now
+        callbacks = pygit2.RemoteCallbacks()
+
+        try:
+            remote.push([f"refs/heads/{branch}"], callbacks=callbacks)
+            return True
+        except pygit2.GitError as e:
+            print(f"Git push failed: {e}")
+            return False
+
+
 
 # Global instance for easy access
 _chat_repo: Optional[GitChatRepository] = None
@@ -291,7 +335,9 @@ def add_chat_message(message: str, sender: str = "You", branch: str = "main") ->
         Commit SHA
     """
     repo = get_chat_repository()
-    return repo.add_message(message, sender, branch)
+    commit_sha = repo.add_message(message, sender, branch)
+    push_if_remote_exists()
+    return commit_sha
 
 
 def get_chat_messages(branch: str = None, limit: Optional[int] = None) -> List[Dict[str, Any]]:
@@ -306,3 +352,11 @@ def get_chat_messages(branch: str = None, limit: Optional[int] = None) -> List[D
     """
     repo = get_chat_repository()
     return repo.get_messages(branch, limit)
+def push_if_remote_exists() -> None:
+    """Pushes changes to the remote if one is configured."""
+    repo = get_chat_repository()
+    if repo.has_remote():
+        print("Remote found. Pushing changes...")
+        repo.push_changes()
+    else:
+        print("No remote configured. Skipping push.")
