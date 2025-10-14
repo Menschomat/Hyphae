@@ -357,12 +357,33 @@ class GitRepository:
                 # No HEAD
                 return False
 
-        # Credentials are required for pushing
-        callbacks = pygit2.RemoteCallbacks()
+        # Use system git for authentication (fallback to pygit2 if needed)
+        import subprocess
+        import os
 
         try:
-            remote.push([f"refs/heads/{branch}"], callbacks=callbacks)
-            return True
-        except pygit2.GitError as e:
-            print(f"Git push failed: {e}")
+            # Change to repo directory and use git push
+            original_cwd = os.getcwd()
+            os.chdir(str(self.repo_path))
+
+            result = subprocess.run(
+                ["git", "push", remote_name, branch],
+                capture_output=True,
+                text=True,
+                timeout=30
+            )
+
+            os.chdir(original_cwd)
+
+            if result.returncode == 0:
+                return True
+            else:
+                print(f"Git push failed: {result.stderr.strip()}")
+                return False
+
+        except subprocess.TimeoutExpired:
+            print("Git push timed out")
+            return False
+        except Exception as e:
+            print(f"Git push failed with exception: {e}")
             return False

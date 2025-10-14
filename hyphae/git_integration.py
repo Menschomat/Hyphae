@@ -222,6 +222,10 @@ def push_if_remote_exists() -> None:
     repo = get_chat_repository()
     if repo.has_remote():
         print("Remote found. Pushing changes...")
-        repo.push_changes()
+        success = repo.push_changes()
+        if success:
+            print("Push successful.")
+        else:
+            print("Push failed.")
     else:
         print("No remote configured. Skipping push.")
