@@ -46,42 +46,86 @@ The vision includes end-to-end encryption:
 
 ## 📋 Current Status
 
-**This is a concept project** - the application is not yet implemented. This README documents the architectural vision and planned features.
+**Development in Progress** - The application now includes a basic Textual TUI interface for chat functionality. This represents the first implementation phase of the Hyphae vision.
+
+### ✅ Implemented Features
+- **Textual TUI Interface**: Modern terminal user interface built with Textual
+- **Basic Chat Interface**: Message input and display functionality
+- **Git Integration Ready**: Architecture prepared for Git-based storage
+- **Command Line Interface**: Both TUI and CLI modes available
+
+### 🚧 Planned Features
+- Git repository integration for message storage
+- Branch-based chatroom management
+- End-to-end encryption
+- Peer-to-peer networking
+- Offline capability
 
 ## 🛠️ Development Setup (Current)
 
 The project is currently set up as a Python project using Poetry for dependency management:
 
 ```bash
-# Install dependencies
+# Install dependencies (includes Textual)
 poetry install
 
-# Run the current placeholder
+# Run the Textual TUI interface (default)
 poetry run python -m hyphae.main
+
+# Or explicitly launch TUI
+poetry run python -m hyphae.main --tui
+
+# Show version information
+poetry run python -m hyphae.main --version
+
+# CLI mode (placeholder for future)
+poetry run python -m hyphae.main --cli
 ```
 
+### 🖥️ Textual TUI Controls
+- **Type messages** in the input field and press Enter or click Send
+- **Ctrl+N**: Create new chat (placeholder)
+- **Ctrl+Q**: Quit application
+- **F1**: Show help information
 ## 📁 Project Structure
+
 
 ```
 hyphae/
-├── hyphae/              # Main package (placeholder)
+├── hyphae/              # Main package
 │   ├── __init__.py
-│   └── main.py          # Current placeholder entry point
+│   ├── main.py          # Entry point with CLI/TUI modes
+│   ├── app.py           # Textual TUI application
+│   └── styles.css       # External CSS styles for TUI
 ├── tests/               # Test suite
-├── pyproject.toml       # Project configuration
+├── pyproject.toml       # Project configuration (with Textual)
 ├── README.md
 └── .gitignore
 ```
 
-## 🎯 Planned Implementation
+## 🎯 Implementation Progress
 
-The implementation will be developed incrementally, with this README updated as features are built:
+The implementation is being developed incrementally:
 
-1. **Phase 1**: Basic Git repository management for chat
-2. **Phase 2**: Terminal UI interface
-3. **Phase 3**: Encryption layer
-4. **Phase 4**: Advanced Git integration features
-5. **Phase 5**: Peer-to-peer networking
+### ✅ Phase 2: Terminal UI Interface
+- **Status**: COMPLETED
+- **Features**: Textual TUI with chat interface, message display, input handling
+
+### 🔄 Phase 1: Basic Git Repository Management
+- **Status**: IN PROGRESS
+- **Features**: Git integration for message storage, branch-based chatrooms
+
+### 📋 Phase 3: Encryption Layer
+- **Status**: PLANNED
+- **Features**: End-to-end encryption, key management
+
+### 📋 Phase 4: Advanced Git Integration
+- **Status**: PLANNED
+- **Features**: Merge conversations, conflict resolution
+
+### 📋 Phase 5: Peer-to-Peer Networking
+- **Status**: PLANNED
+- **Features**: Distributed chat, offline capability
 
 ## 🤝 Contributing
 

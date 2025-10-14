@@ -1,0 +1,122 @@
+/* Hyphae Textual Application Styles */
+
+Screen {
+    background: $surface;
+}
+
+/* Header styling */
+Header {
+    background: $primary;
+    color: $text;
+    text-style: bold;
+}
+
+/* Chat area styling */
+#chat-area {
+    height: 1fr;
+    border: solid $accent;
+    border-title-color: $primary;
+    border-title-align: center;
+    margin: 1;
+    padding: 1;
+    overflow-y: auto;
+}
+
+/* Individual message styling */
+ChatMessage {
+    margin: 1 0;
+}
+
+.message-content {
+    margin: 1 0;
+    padding: 1;
+    background: $panel;
+    border: solid $primary;
+}
+
+/* Input area styling */
+#input-area {
+    height: auto;
+    margin: 1;
+    dock: bottom;
+    layout: horizontal;
+}
+
+#message-input {
+    width: 3fr;
+    background: $panel;
+    border: solid $primary;
+}
+
+#send-button {
+    width: 1fr;
+    margin-left: 1;
+    background: $success;
+    color: $text;
+}
+
+/* Footer styling */
+Footer {
+    background: $primary;
+    color: $text;
+}
+
+/* Focus states */
+#message-input:focus {
+    border: double $accent;
+}
+
+#send-button:hover {
+    background: $success-darken-1;
+}
+
+/* Notification styling */
+Notification {
+    background: $warning;
+    color: $text;
+    border: solid $warning-darken-1;
+}
+
+/* Help dialog styling */
+HelpDialog {
+    background: $panel;
+    border: double $accent;
+}
+
+/* Status indicators */
+.status-online {
+    color: $success;
+}
+
+.status-offline {
+    color: $error;
+}
+
+.status-typing {
+    color: $warning;
+}
+
+/* Message variants */
+.message-system {
+    background: $primary 20%;
+    border: solid $primary;
+}
+
+.message-user {
+    background: $success 20%;
+    border: solid $success;
+}
+
+.message-other {
+    background: $panel;
+    border: solid $accent;
+}
+
+/* Scrollbar styling */
+#chat-area>ScrollBar {
+    width: 1;
+}
+
+#chat-area>ScrollBar.vertical {
+    dock: right;
+}
