@@ -10,8 +10,8 @@ from textual.widgets import Header, Footer, Input, Button
 from textual import events
 from textual.screen import Screen
 
-from hyphae.git_integration import get_chat_messages, add_chat_message, get_chat_repository
-from hyphae.widgets import ChatArea, MessageInput, NewChatDialog
+from hyphae.git_integration import get_chat_messages, add_chat_message, get_chat_repository, GitChatRepository, create_chat_repository
+from hyphae.widgets import ChatArea, MessageInput, NewChatDialog, GitRepoSetupDialog
 from hyphae import logging_utils  # Ensure logging is configured
 from hyphae.config import CSS_PATH
 
@@ -44,10 +44,16 @@ class HyphaeApp(App):
         """Called when app is mounted."""
         self.title = "Hyphae - Git-Based Chat"
         self.sub_title = f"Branch: {self.current_branch}"
-        
+
+        # Check if repository exists, if not show setup dialog
+        repo = get_chat_repository()
+        if not repo.repo_path.exists() or not repo.repo:
+            self.push_screen(GitRepoSetupDialog(), self.handle_repo_setup_result)
+            return
+
         # Load messages from git repository
         self.messages = get_chat_messages(self.current_branch)
-        
+
         # If no messages, add welcome message
         if not self.messages:
             welcome_commit = add_chat_message(
@@ -56,7 +62,7 @@ class HyphaeApp(App):
                 self.current_branch
             )
             self.messages = get_chat_messages(self.current_branch)
-        
+
         self.query_one("#chat-area").messages = self.messages
 
         # Set up periodic remote check (every 30 seconds)
@@ -157,6 +163,51 @@ class HyphaeApp(App):
                     self.notify(f"Failed to create new branch: {new_branch_name}", severity="error", timeout=10)
             except RuntimeError as e:
                 self.notify(f"Error creating branch: {e}", severity="error", timeout=10)
+
+    def handle_repo_setup_result(self, result: dict | None) -> None:
+        """Handle the result from the GitRepoSetupDialog."""
+        if not result:
+            # User cancelled
+            self.exit()
+            return
+
+        try:
+            if result["action"] == "create_local":
+                # Create local repository
+                create_chat_repository()
+                self.notify("Created local repository", severity="information")
+            elif result["action"] == "clone":
+                # Clone repository
+                create_chat_repository(clone_url=result["url"])
+                self.notify(f"Successfully cloned repository from {result['url']}", severity="information")
+
+        except RuntimeError as e:
+            self.notify(f"Failed to set up repository: {e}", severity="error", timeout=10)
+            # Show dialog again
+            self.push_screen(GitRepoSetupDialog(), self.handle_repo_setup_result)
+            return
+        except Exception as e:
+            self.notify(f"Unexpected error setting up repository: {e}", severity="error", timeout=10)
+            # Show dialog again
+            self.push_screen(GitRepoSetupDialog(), self.handle_repo_setup_result)
+            return
+
+        # Repository is now set up, continue with normal initialization
+        self.messages = get_chat_messages(self.current_branch)
+
+        # If no messages, add welcome message
+        if not self.messages:
+            welcome_commit = add_chat_message(
+                "Welcome to Hyphae! This is a Git-based chat system where messages are stored as empty commits.",
+                "System",
+                self.current_branch
+            )
+            self.messages = get_chat_messages(self.current_branch)
+
+        self.query_one("#chat-area").messages = self.messages
+
+        # Set up periodic remote check (every 30 seconds)
+        self.set_interval(30, self.check_for_remote_updates)
 
     def action_help(self) -> None:
         """Show help information."""

@@ -12,14 +12,64 @@ from .git_utils import GitRepository
 
 class GitChatRepository(GitRepository):
     """Git repository manager for chat messages using empty commits."""
-    
-    def __init__(self, repo_path: str = ".hyphae_chat"):
+
+    def __init__(self, repo_path: str = ".hyphae_chat", clone_url: str = None):
         """Initialize the git chat repository.
-        
+
         Args:
             repo_path: Path to the git repository
+            clone_url: URL to clone from (if None, creates local repo)
         """
-        super().__init__(repo_path)
+        self.repo_path = Path(repo_path)
+        self.repo: Optional[pygit2.Repository] = None
+        if clone_url:
+            self._clone_repository(clone_url)
+        else:
+            self._initialize_repository()
+
+    def _clone_repository(self, clone_url: str) -> None:
+        """Clone a repository from the given URL."""
+        if self.repo_path.exists():
+            # If directory exists, try to open it as a repository
+            try:
+                self.repo = pygit2.Repository(str(self.repo_path))
+                return
+            except pygit2.GitError:
+                # Directory exists but not a valid repo, remove it
+                import shutil
+                shutil.rmtree(str(self.repo_path))
+
+        # Create parent directory if it doesn't exist
+        self.repo_path.parent.mkdir(parents=True, exist_ok=True)
+
+        # Clone the repository using system git for authentication
+        import subprocess
+        import os
+
+        try:
+            # Change to parent directory and clone
+            original_cwd = os.getcwd()
+            os.chdir(str(self.repo_path.parent))
+
+            result = subprocess.run(
+                ["git", "clone", clone_url, self.repo_path.name],
+                capture_output=True,
+                text=True,
+                timeout=60
+            )
+
+            os.chdir(original_cwd)
+
+            if result.returncode != 0:
+                raise RuntimeError(f"Failed to clone repository: {result.stderr.strip()}")
+
+            # Open the cloned repository with pygit2
+            self.repo = pygit2.Repository(str(self.repo_path))
+
+        except subprocess.TimeoutExpired:
+            raise RuntimeError(f"Cloning repository timed out")
+        except Exception as e:
+            raise RuntimeError(f"Failed to clone repository from {clone_url}: {e}") from e
     
     def _create_initial_commit(self) -> None:
         """Create initial commit for the repository."""
@@ -184,7 +234,22 @@ def get_chat_repository() -> GitChatRepository:
     """Get or create the global chat repository instance."""
     global _chat_repo
     if _chat_repo is None:
-        _chat_repo = GitChatRepository()
+        # Check if repository exists before creating
+        repo_path = Path(".hyphae_chat")
+        if not repo_path.exists():
+            # Don't create repository automatically - let the app handle setup
+            _chat_repo = GitChatRepository.__new__(GitChatRepository)
+            _chat_repo.repo_path = repo_path
+            _chat_repo.repo = None
+        else:
+            _chat_repo = GitChatRepository()
+    return _chat_repo
+
+
+def create_chat_repository(clone_url: str = None) -> GitChatRepository:
+    """Create a new chat repository instance, either cloned or local."""
+    global _chat_repo
+    _chat_repo = GitChatRepository(clone_url=clone_url)
     return _chat_repo
 
 

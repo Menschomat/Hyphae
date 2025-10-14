@@ -11,16 +11,20 @@ from .logging_utils import setup_logging # Ensure logging is configured
 
 class GitRepository:
     """Generic Git repository manager."""
-    
-    def __init__(self, repo_path: str):
+
+    def __init__(self, repo_path: str, clone_url: Optional[str] = None):
         """Initialize the git repository.
-        
+
         Args:
             repo_path: Path to the git repository
+            clone_url: URL to clone from (if None, creates local repo)
         """
         self.repo_path = Path(repo_path)
         self.repo: Optional[pygit2.Repository] = None
-        self._initialize_repository()
+        if clone_url:
+            self._clone_repository(clone_url)
+        else:
+            self._initialize_repository()
     
     def _initialize_repository(self) -> None:
         """Initialize or open the git repository."""
