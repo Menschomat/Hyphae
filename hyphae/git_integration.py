@@ -42,34 +42,60 @@ class GitChatRepository(GitRepository):
         # Create parent directory if it doesn't exist
         self.repo_path.parent.mkdir(parents=True, exist_ok=True)
 
-        # Clone the repository using system git for authentication
+        # Clone the repository with authentication callbacks
+        try:
+            callbacks = pygit2.RemoteCallbacks(credentials=self._get_credentials_callback())
+            self.repo = pygit2.clone_repository(clone_url, str(self.repo_path), callbacks=callbacks)
+        except pygit2.GitError as e:
+            raise RuntimeError(f"Failed to clone repository from {clone_url}: {e}") from e
+
+    def _get_credentials_callback(self):
+        """Get credentials callback for pygit2 operations."""
+        def credentials_callback(url, username_from_url, allowed_types):
+            # Try SSH key first
+            if allowed_types & pygit2.GIT_CREDENTIAL_SSH_KEY:
+                try:
+                    return pygit2.Keypair("git", "~/.ssh/id_rsa.pub", "~/.ssh/id_rsa", "")
+                except:
+                    pass
+
+            # Try username/password from git credential helper
+            if allowed_types & pygit2.GIT_CREDENTIAL_USERPASS_PLAINTEXT:
+                creds = self._get_git_credentials(url)
+                if creds:
+                    username = creds.get('username', username_from_url)
+                    password = creds.get('password', '')
+                    if username and password:
+                        return pygit2.UserPass(username, password)
+
+            return None
+
+        return credentials_callback
+
+    def _get_git_credentials(self, url):
+        """Get credentials from git credential helper."""
         import subprocess
-        import os
 
         try:
-            # Change to parent directory and clone
-            original_cwd = os.getcwd()
-            os.chdir(str(self.repo_path.parent))
+            process = subprocess.Popen([
+                'git', 'credential', 'fill'
+            ], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
-            result = subprocess.run(
-                ["git", "clone", clone_url, self.repo_path.name],
-                capture_output=True,
-                text=True,
-                timeout=60
-            )
+            input_data = f"url={url}\n\n"
+            stdout, stderr = process.communicate(input=input_data)
 
-            os.chdir(original_cwd)
+            if process.returncode == 0:
+                credentials = {}
+                for line in stdout.strip().split('\n'):
+                    if '=' in line:
+                        key, value = line.split('=', 1)
+                        credentials[key] = value
+                return credentials
 
-            if result.returncode != 0:
-                raise RuntimeError(f"Failed to clone repository: {result.stderr.strip()}")
-
-            # Open the cloned repository with pygit2
-            self.repo = pygit2.Repository(str(self.repo_path))
-
-        except subprocess.TimeoutExpired:
-            raise RuntimeError(f"Cloning repository timed out")
         except Exception as e:
-            raise RuntimeError(f"Failed to clone repository from {clone_url}: {e}") from e
+            print(f"Error getting credentials: {e}")
+
+        return None
     
     def _create_initial_commit(self) -> None:
         """Create initial commit for the repository."""
