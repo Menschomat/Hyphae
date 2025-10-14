@@ -3,19 +3,23 @@
 import os
 from pathlib import Path
 from datetime import datetime
+import logging
 
 from textual.app import App, ComposeResult
 from textual.widgets import Header, Footer, Input, Button
 from textual import events
+from textual.screen import Screen
 
 from hyphae.git_integration import get_chat_messages, add_chat_message, get_chat_repository
-from hyphae.widgets import ChatArea, MessageInput
+from hyphae.widgets import ChatArea, MessageInput, NewChatDialog
+from hyphae import logging_utils  # Ensure logging is configured
+from hyphae.config import CSS_PATH
 
 
 class HyphaeApp(App):
     """Main Hyphae Textual application."""
-    
-    CSS_PATH = "styles.css"
+
+    CSS_PATH = CSS_PATH
     
     def __init__(self):
         super().__init__()
@@ -105,20 +109,55 @@ class HyphaeApp(App):
                 self.notify("Failed to pull remote changes.", severity="error")
         
     def action_new_chat(self) -> None:
-        """Create a new chat branch."""
+        """Show dialog to create a new chat branch."""
+        self.push_screen(NewChatDialog(), self.handle_new_chat_result)
+
+    def handle_new_chat_result(self, new_branch_name: str | None) -> None:
+        """Handle the result from the NewChatDialog."""
+        logging.debug(f"App: Received NewChatDialog result: {new_branch_name}")
+
+        if not new_branch_name:
+            # User cancelled or submitted empty string
+            return
+
         repo = get_chat_repository()
-        branch_count = len(repo.list_branches())
-        new_branch = f"chat-{branch_count + 1}"
-        
-        if repo.create_branch(new_branch, self.current_branch):
-            self.current_branch = new_branch
-            self.sub_title = f"Branch: {self.current_branch}"
-            self.messages = get_chat_messages(self.current_branch)
-            self.query_one("#chat-area").messages = self.messages
-            self.notify(f"Created new chat branch: {new_branch}", severity="information")
+
+        # Check if branch already exists
+        if repo.branch_exists(new_branch_name):
+            # Switch to existing branch
+            if repo.switch_branch(new_branch_name):
+                self.current_branch = new_branch_name
+                self.sub_title = f"Branch: {self.current_branch}"
+
+                # Reload messages for the existing branch
+                self.messages = get_chat_messages(self.current_branch)
+                self.query_one("#chat-area").messages = self.messages
+
+                self.notify(f"Switched to existing chat branch: {new_branch_name}", severity="information")
+            else:
+                self.notify(f"Failed to switch to branch: {new_branch_name}", severity="error", timeout=10)
         else:
-            self.notify("Failed to create new branch", severity="error")
-    
+            # Create new empty branch (don't inherit from current branch)
+            try:
+                if repo.create_branch(new_branch_name):  # No from_branch parameter = empty branch
+                    # Switch to the new branch
+                    if not repo.switch_branch(new_branch_name):
+                        self.notify(f"Failed to switch to new branch: {new_branch_name}", severity="error", timeout=10)
+                        return
+
+                    self.current_branch = new_branch_name
+                    self.sub_title = f"Branch: {self.current_branch}"
+
+                    # Reload messages (should be empty for a new branch)
+                    self.messages = get_chat_messages(self.current_branch)
+                    self.query_one("#chat-area").messages = self.messages
+
+                    self.notify(f"Created and switched to new empty chat branch: {new_branch_name}", severity="information")
+                else:
+                    self.notify(f"Failed to create new branch: {new_branch_name}", severity="error", timeout=10)
+            except RuntimeError as e:
+                self.notify(f"Error creating branch: {e}", severity="error", timeout=10)
+
     def action_help(self) -> None:
         """Show help information."""
         self.notify(

@@ -4,6 +4,9 @@ import os
 from pathlib import Path
 from typing import List, Optional
 import pygit2
+import logging
+
+from .logging_utils import setup_logging # Ensure logging is configured
 
 
 class GitRepository:
@@ -66,33 +69,47 @@ class GitRepository:
         )
 
     def _ensure_branch(self, branch: str) -> None:
-        """Ensure the specified branch exists."""
+        """Ensure the specified branch exists, creating an empty branch if it doesn't."""
         if not self.repo:
             return
-            
+
         try:
             self.repo.lookup_reference(f"refs/heads/{branch}")
         except KeyError:
-            # Branch doesn't exist, create it from current HEAD
-            head_ref = self.repo.head
-            commit = self.repo[head_ref.target]
-            self.repo.create_branch(branch, commit)
+            # Branch doesn't exist, create an empty branch (orphan branch)
+            # Create a new initial commit for this branch
+            builder = self.repo.TreeBuilder()
+            tree = builder.write()
+
+            author = pygit2.Signature("Hyphae System", "system@hyphae")
+            commit_oid = self.repo.create_commit(
+                None,  # No reference, we'll set it manually
+                author,
+                author,
+                f"Initial commit: {branch} branch",
+                tree,
+                []  # No parents - this is an orphan branch
+            )
+
+            # Create the branch pointing to this new commit
+            self.repo.create_branch(branch, self.repo[commit_oid])
 
     def create_branch(self, branch_name: str, from_branch: str = None) -> bool:
         """Create a new branch.
-        
+
         Args:
             branch_name: Name of the new branch
-            from_branch: Branch to create from (if None, uses current branch)
-            
+            from_branch: Branch to create from (if None, creates empty branch)
+
         Returns:
             True if successful, False otherwise
         """
+        logging.debug(f"GitUtils: Attempting to create branch '{branch_name}' from '{from_branch}'. Repo initialized: {self.repo is not None}")
         if not self.repo:
             return False
-        
+
         try:
-            # If from_branch is specified, use it; otherwise use current HEAD
+            # If from_branch is specified, use it; otherwise create empty branch
             if from_branch:
                 try:
                     source_ref = self.repo.lookup_reference(f"refs/heads/{from_branch}")
@@ -100,14 +117,29 @@ class GitRepository:
                 except KeyError:
                     # Branch doesn't exist, use current HEAD
                     commit = self.repo[self.repo.head.target]
+                self.repo.create_branch(branch_name, commit)
             else:
-                # Use current HEAD
-                commit = self.repo[self.repo.head.target]
-            
-            self.repo.create_branch(branch_name, commit)
+                # Create empty branch (orphan branch)
+                builder = self.repo.TreeBuilder()
+                tree = builder.write()
+
+                author = pygit2.Signature("Hyphae System", "system@hyphae")
+                commit_oid = self.repo.create_commit(
+                    None,  # No reference, we'll set it manually
+                    author,
+                    author,
+                    f"Initial commit: {branch_name} branch",
+                    tree,
+                    []  # No parents - this is an orphan branch
+                )
+
+                # Create the branch pointing to this new commit
+                self.repo.create_branch(branch_name, self.repo[commit_oid])
+
             return True
-        except (KeyError, pygit2.GitError):
-            return False
+        except (KeyError, pygit2.GitError) as e:
+            logging.error(f"Git error creating branch '{branch_name}': {e}")
+            raise RuntimeError(f"Git error creating branch: {e}") from e
 
     def list_branches(self) -> List[str]:
         """List all branches in the repository."""
@@ -119,6 +151,16 @@ class GitRepository:
             if ref.startswith("refs/heads/"):
                 branches.append(ref[11:])  # Remove "refs/heads/" prefix
         return branches
+
+    def branch_exists(self, branch_name: str) -> bool:
+        """Check if a branch with the given name exists."""
+        if not self.repo:
+            return False
+        try:
+            self.repo.lookup_reference(f"refs/heads/{branch_name}")
+            return True
+        except KeyError:
+            return False
 
     def switch_branch(self, branch: str) -> bool:
         """Switch to a different branch.

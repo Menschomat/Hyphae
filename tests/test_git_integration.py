@@ -76,37 +76,36 @@ class TestGitChatRepository:
     def test_create_branch(self):
         """Test creating new chat branches."""
         repo = GitChatRepository(str(self.repo_path))
-        
+
         # Add a message to current branch
         repo.add_message("Main branch message", "User1")
-        
+
         # Get the current branch name
         current_branch = repo.repo.head.shorthand
-        
+
         # Create a new branch
         result = repo.create_branch("new-chat", current_branch)
         assert result is True
-        
+
         # Verify branch exists
         branches = repo.list_branches()
         assert "new-chat" in branches
-        
+
         # Switch to new branch and add message
         repo.switch_branch("new-chat")
         repo.add_message("New branch message", "User2")
-        
+
         # Verify messages are branch-specific
         original_branch_messages = repo.get_messages(current_branch)
         new_branch_messages = repo.get_messages("new-chat")
-        
+
         # Original branch should only have the original message
         assert len(original_branch_messages) == 1
         assert original_branch_messages[0]["message"] == "Main branch message"
-        
-        # New branch should have both messages (inherits from original branch)
-        assert len(new_branch_messages) == 2
-        assert new_branch_messages[0]["message"] == "Main branch message"
-        assert new_branch_messages[1]["message"] == "New branch message"
+
+        # New branch should be empty (orphan branch, no inherited messages)
+        assert len(new_branch_messages) == 1
+        assert new_branch_messages[0]["message"] == "New branch message"
     
     def test_list_branches(self):
         """Test listing available branches."""
