@@ -28,7 +28,6 @@ ChatMessage {
 }
 
 .message-content {
-    margin: 1 0;
     padding: 1;
     background: $panel;
     border: solid $primary;
@@ -83,34 +82,6 @@ HelpDialog {
     border: double $accent;
 }
 
-/* Status indicators */
-.status-online {
-    color: $success;
-}
-
-.status-offline {
-    color: $error;
-}
-
-.status-typing {
-    color: $warning;
-}
-
-/* Message variants */
-.message-system {
-    background: $primary 20%;
-    border: solid $primary;
-}
-
-.message-user {
-    background: $success 20%;
-    border: solid $success;
-}
-
-.message-other {
-    background: $panel;
-    border: solid $accent;
-}
 
 /* Scrollbar styling */
 #chat-area>ScrollBar {

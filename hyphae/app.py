@@ -2,49 +2,14 @@
 
 import os
 from pathlib import Path
+from datetime import datetime
 
 from textual.app import App, ComposeResult
-from textual.containers import Container, Vertical
-from textual.widgets import Header, Footer, Static, Input, Button, Label
-from textual.reactive import reactive
+from textual.widgets import Header, Footer, Input, Button
 from textual import events
 
-
-class ChatMessage(Static):
-    """A single chat message widget."""
-    
-    def __init__(self, message: str, sender: str = "You", timestamp: str = ""):
-        super().__init__()
-        self.message = message
-        self.sender = sender
-        self.timestamp = timestamp
-    
-    def compose(self) -> ComposeResult:
-        """Compose the chat message layout."""
-        yield Label(f"[bold]{self.sender}[/bold] {self.timestamp}")
-        yield Static(self.message, classes="message-content")
-
-
-class ChatArea(Container):
-    """Container for displaying chat messages."""
-    
-    messages = reactive([])
-    
-    def watch_messages(self, messages: list) -> None:
-        """Watch for changes to messages and update display."""
-        self.remove_children()
-        for message in messages:
-            self.mount(ChatMessage(**message))
-        self.scroll_end(animate=False)
-
-
-class MessageInput(Container):
-    """Container for message input and send button."""
-    
-    def compose(self) -> ComposeResult:
-        """Compose the input area."""
-        yield Input(placeholder="Type your message...", id="message-input")
-        yield Button("Send", id="send-button", variant="primary")
+from hyphae.git_integration import get_chat_messages, add_chat_message, get_chat_repository
+from hyphae.widgets import ChatArea, MessageInput
 
 
 class HyphaeApp(App):
@@ -55,14 +20,7 @@ class HyphaeApp(App):
     def __init__(self):
         super().__init__()
         self.messages = []
-    
-    @classmethod
-    def get_css_path(cls) -> str:
-        """Get the path to the CSS file."""
-        # Get the directory where this module is located
-        module_dir = Path(__file__).parent
-        css_path = module_dir / cls.CSS_PATH
-        return str(css_path)
+        self.current_branch = "main"
     
     BINDINGS = [
         ("ctrl+q", "quit", "Quit"),
@@ -81,14 +39,20 @@ class HyphaeApp(App):
     def on_mount(self) -> None:
         """Called when app is mounted."""
         self.title = "Hyphae - Git-Based Chat"
-        self.sub_title = "Branching conversations"
+        self.sub_title = f"Branch: {self.current_branch}"
         
-        # Add some sample messages
-        self.messages = [
-            {"message": "Welcome to Hyphae!", "sender": "System", "timestamp": "12:00"},
-            {"message": "This is a Git-based chat system concept.", "sender": "System", "timestamp": "12:01"},
-            {"message": "Type a message below to get started!", "sender": "System", "timestamp": "12:02"},
-        ]
+        # Load messages from git repository
+        self.messages = get_chat_messages(self.current_branch)
+        
+        # If no messages, add welcome message
+        if not self.messages:
+            welcome_commit = add_chat_message(
+                "Welcome to Hyphae! This is a Git-based chat system where messages are stored as empty commits.",
+                "System",
+                self.current_branch
+            )
+            self.messages = get_chat_messages(self.current_branch)
+        
         self.query_one("#chat-area").messages = self.messages
     
     def on_button_pressed(self, event: Button.Pressed) -> None:
@@ -107,22 +71,34 @@ class HyphaeApp(App):
         message_text = input_widget.value.strip()
         
         if message_text:
-            # Add message to chat
-            new_message = {
-                "message": message_text,
-                "sender": "You",
-                "timestamp": "Now"
-            }
-            self.messages.append(new_message)
+            # Add message as git commit
+            commit_sha = add_chat_message(message_text, "You", self.current_branch)
+            
+            # Reload messages from git to get updated list with proper timestamps
+            self.messages = get_chat_messages(self.current_branch)
             self.query_one("#chat-area").messages = self.messages
             
             # Clear input
             input_widget.value = ""
             input_widget.focus()
+            
+            # Show commit info in notification
+            self.notify(f"Message committed as {commit_sha[:8]}", severity="information")
     
     def action_new_chat(self) -> None:
-        """Create a new chat (placeholder action)."""
-        self.notify("New chat feature coming soon!", severity="information")
+        """Create a new chat branch."""
+        repo = get_chat_repository()
+        branch_count = len(repo.list_branches())
+        new_branch = f"chat-{branch_count + 1}"
+        
+        if repo.create_chat_branch(new_branch, self.current_branch):
+            self.current_branch = new_branch
+            self.sub_title = f"Branch: {self.current_branch}"
+            self.messages = get_chat_messages(self.current_branch)
+            self.query_one("#chat-area").messages = self.messages
+            self.notify(f"Created new chat branch: {new_branch}", severity="information")
+        else:
+            self.notify("Failed to create new branch", severity="error")
     
     def action_help(self) -> None:
         """Show help information."""

@@ -2,8 +2,6 @@
 
 import sys
 import argparse
-from typing import Optional
-
 from hyphae.app import run_app
 
 
@@ -15,12 +13,7 @@ def main() -> int:
     """
     parser = argparse.ArgumentParser(description="Hyphae - Git-Based Chat System")
     parser.add_argument(
-        "--tui", 
-        action="store_true", 
-        help="Launch Textual TUI interface (default)"
-    )
-    parser.add_argument(
-        "--cli", 
+        "--cli",
         action="store_true", 
         help="Use command-line interface"
     )
@@ -42,7 +35,7 @@ def main() -> int:
         print("For now, please use --tui for the Textual interface")
         return 0
     
-    # Default to TUI mode
+    # Default to TUI mode (if no other action was taken)
     try:
         run_app()
         return 0
