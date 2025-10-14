@@ -7,8 +7,10 @@ from pathlib import Path
 from typing import List, Dict, Optional, Any
 import pygit2
 
+from .git_utils import GitRepository
 
-class GitChatRepository:
+
+class GitChatRepository(GitRepository):
     """Git repository manager for chat messages using empty commits."""
     
     def __init__(self, repo_path: str = ".hyphae_chat"):
@@ -17,29 +19,7 @@ class GitChatRepository:
         Args:
             repo_path: Path to the git repository
         """
-        self.repo_path = Path(repo_path)
-        self.repo: Optional[pygit2.Repository] = None
-        self._initialize_repository()
-    
-    def _initialize_repository(self) -> None:
-        """Initialize or open the git repository."""
-        if not self.repo_path.exists():
-            # Create directory if it doesn't exist
-            self.repo_path.mkdir(parents=True, exist_ok=True)
-            
-            # Initialize new repository
-            self.repo = pygit2.init_repository(str(self.repo_path), bare=False)
-            
-            # Create initial commit
-            self._create_initial_commit()
-        else:
-            # Open existing repository
-            try:
-                self.repo = pygit2.Repository(str(self.repo_path))
-            except pygit2.GitError:
-                # Repository exists but is corrupted, reinitialize
-                self.repo = pygit2.init_repository(str(self.repo_path), bare=False)
-                self._create_initial_commit()
+        super().__init__(repo_path)
     
     def _create_initial_commit(self) -> None:
         """Create initial commit for the repository."""
@@ -114,18 +94,6 @@ class GitChatRepository:
         
         return str(commit_oid)
     
-    def _ensure_branch(self, branch: str) -> None:
-        """Ensure the specified branch exists."""
-        if not self.repo:
-            return
-            
-        try:
-            self.repo.lookup_reference(f"refs/heads/{branch}")
-        except KeyError:
-            # Branch doesn't exist, create it from current HEAD
-            head_ref = self.repo.head
-            commit = self.repo[head_ref.target]
-            self.repo.create_branch(branch, commit)
     
     def _format_commit_message(self, message: str, sender: str, timestamp: str) -> str:
         """Format the commit message with chat metadata using JSON."""
@@ -205,109 +173,6 @@ class GitChatRepository:
             "commit_sha": str(commit.id)
         }
     
-    def create_chat_branch(self, branch_name: str, from_branch: str = None) -> bool:
-        """Create a new chat branch.
-        
-        Args:
-            branch_name: Name of the new branch
-            from_branch: Branch to create from (if None, uses current branch)
-            
-        Returns:
-            True if successful, False otherwise
-        """
-        if not self.repo:
-            return False
-        
-        try:
-            # If from_branch is specified, use it; otherwise use current HEAD
-            if from_branch:
-                try:
-                    source_ref = self.repo.lookup_reference(f"refs/heads/{from_branch}")
-                    commit = self.repo[source_ref.target]
-                except KeyError:
-                    # Branch doesn't exist, use current HEAD
-                    commit = self.repo[self.repo.head.target]
-            else:
-                # Use current HEAD
-                commit = self.repo[self.repo.head.target]
-            
-            self.repo.create_branch(branch_name, commit)
-            return True
-        except (KeyError, pygit2.GitError):
-            return False
-    
-    def list_branches(self) -> List[str]:
-        """List all branches in the repository."""
-        if not self.repo:
-            return []
-        
-        branches = []
-        for ref in self.repo.listall_references():
-            if ref.startswith("refs/heads/"):
-                branches.append(ref[11:])  # Remove "refs/heads/" prefix
-        return branches
-    
-    def switch_branch(self, branch: str) -> bool:
-        """Switch to a different branch.
-        
-        Args:
-            branch: Branch name to switch to
-            
-        Returns:
-            True if successful, False otherwise
-        """
-        if not self.repo:
-            return False
-        
-        try:
-            branch_ref = self.repo.lookup_reference(f"refs/heads/{branch}")
-            self.repo.checkout(branch_ref)
-            return True
-        except (KeyError, pygit2.GitError):
-            return False
-
-    def has_remote(self) -> bool:
-        """Check if the repository has any remotes configured."""
-        if not self.repo:
-            return False
-        return bool(list(self.repo.remotes))
-
-    def push_changes(self, remote_name: str = "origin", branch: str = None) -> bool:
-        """Push changes to the specified remote.
-
-        Args:
-            remote_name: Name of the remote to push to.
-            branch: Branch to push (if None, uses current branch).
-
-        Returns:
-            True if push was successful, False otherwise.
-        """
-        if not self.repo:
-            return False
-
-        try:
-            remote = self.repo.remotes[remote_name]
-        except KeyError:
-            # Remote not found
-            return False
-
-        if branch is None:
-            try:
-                branch = self.repo.head.shorthand
-            except pygit2.GitError:
-                # No HEAD, likely an empty repo, but we should have an initial commit
-                return False
-
-        # Credentials are required for pushing
-        # pygit2 requires a callback for credentials, but we'll use None for now
-        callbacks = pygit2.RemoteCallbacks()
-
-        try:
-            remote.push([f"refs/heads/{branch}"], callbacks=callbacks)
-            return True
-        except pygit2.GitError as e:
-            print(f"Git push failed: {e}")
-            return False
 
 
 

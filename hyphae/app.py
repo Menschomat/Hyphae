@@ -54,6 +54,9 @@ class HyphaeApp(App):
             self.messages = get_chat_messages(self.current_branch)
         
         self.query_one("#chat-area").messages = self.messages
+
+        # Set up periodic remote check (every 30 seconds)
+        self.set_interval(30, self.check_for_remote_updates)
     
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Handle button press events."""
@@ -84,14 +87,30 @@ class HyphaeApp(App):
             
             # Show commit info in notification
             self.notify(f"Message committed as {commit_sha[:8]}", severity="information")
-    
+
+    def check_for_remote_updates(self) -> None:
+        """Checks remote repository for updates and pulls if necessary."""
+        repo = get_chat_repository()
+        
+        if not repo.has_remote():
+            return
+
+        if repo.is_pull_needed(branch=self.current_branch):
+            self.notify("Remote updates detected. Pulling changes...", severity="warning")
+            if repo.pull_changes(branch=self.current_branch):
+                self.messages = get_chat_messages(self.current_branch)
+                self.query_one("#chat-area").messages = self.messages
+                self.notify("Successfully pulled remote changes.", severity="information")
+            else:
+                self.notify("Failed to pull remote changes.", severity="error")
+        
     def action_new_chat(self) -> None:
         """Create a new chat branch."""
         repo = get_chat_repository()
         branch_count = len(repo.list_branches())
         new_branch = f"chat-{branch_count + 1}"
         
-        if repo.create_chat_branch(new_branch, self.current_branch):
+        if repo.create_branch(new_branch, self.current_branch):
             self.current_branch = new_branch
             self.sub_title = f"Branch: {self.current_branch}"
             self.messages = get_chat_messages(self.current_branch)

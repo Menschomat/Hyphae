@@ -73,7 +73,7 @@ class TestGitChatRepository:
         assert "commit_sha" in messages[0]
         assert len(messages[0]["commit_sha"]) == 40
     
-    def test_create_chat_branch(self):
+    def test_create_branch(self):
         """Test creating new chat branches."""
         repo = GitChatRepository(str(self.repo_path))
         
@@ -84,7 +84,7 @@ class TestGitChatRepository:
         current_branch = repo.repo.head.shorthand
         
         # Create a new branch
-        result = repo.create_chat_branch("new-chat", current_branch)
+        result = repo.create_branch("new-chat", current_branch)
         assert result is True
         
         # Verify branch exists
@@ -113,8 +113,8 @@ class TestGitChatRepository:
         repo = GitChatRepository(str(self.repo_path))
         
         # Create multiple branches
-        repo.create_chat_branch("branch1")
-        repo.create_chat_branch("branch2")
+        repo.create_branch("branch1")
+        repo.create_branch("branch2")
         
         branches = repo.list_branches()
         
@@ -128,7 +128,7 @@ class TestGitChatRepository:
         repo = GitChatRepository(str(self.repo_path))
         
         # Create a new branch
-        repo.create_chat_branch("test-branch")
+        repo.create_branch("test-branch")
         
         # Switch to the new branch
         result = repo.switch_branch("test-branch")
