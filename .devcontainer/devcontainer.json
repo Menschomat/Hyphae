@@ -24,7 +24,9 @@
         "ms-python.isort",
         "ms-python.flake8",
         "ms-python.mypy-type-checker",
-        "ms-python.pytest"
+        "ms-python.pytest",
+        "kilocode.kilo-code",
+        "oderwat.indent-rainbow"
       ],
       "settings": {
         "python.defaultInterpreterPath": "/workspaces/hyphae/.venv/bin/python",
@@ -42,10 +44,20 @@
     }
   },
 
-  // Mounts for credential forwarding from Windows
+  // Mounts for credential forwarding (cross-platform)
   "mounts": [
-    "source=${localEnv:USERPROFILE}/.gitconfig,target=/home/vscode/.gitconfig,type=bind,consistency=cached",
-    "source=${localEnv:USERPROFILE}/.ssh,target=/home/vscode/.ssh,type=bind,consistency=cached"
+    {
+      "source": "${localEnv:HOME}/.gitconfig",
+      "target": "/home/vscode/.gitconfig",
+      "type": "bind",
+      "consistency": "cached"
+    },
+    {
+      "source": "${localEnv:HOME}/.ssh",
+      "target": "/home/vscode/.ssh",
+      "type": "bind",
+      "consistency": "cached"
+    }
   ],
 
   // Forward ports for development
