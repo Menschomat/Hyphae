@@ -364,7 +364,6 @@ class GitRepository:
                 branch = self.repo.head.shorthand
             except pygit2.GitError:
                 return None
-
         remote_branch_name = f"refs/remotes/{remote_name}/{branch}"
         try:
             remote_branch_ref = self.repo.lookup_reference(remote_branch_name)
@@ -406,33 +405,16 @@ class GitRepository:
                 # No HEAD
                 return False
 
-        # Use system git for authentication (fallback to pygit2 if needed)
-        import os
-        import subprocess
+        # Use pygit2 push with credentials
+        callbacks = pygit2.RemoteCallbacks(
+            credentials=get_credentials_callback()
+        )
 
         try:
-            # Change to repo directory and use git push
-            original_cwd = os.getcwd()
-            os.chdir(str(self.repo_path))
-
-            result = subprocess.run(
-                ["git", "push", remote_name, branch],
-                capture_output=True,
-                text=True,
-                timeout=30,
-            )
-
-            os.chdir(original_cwd)
-
-            if result.returncode == 0:
-                return True
-            else:
-                print(f"Git push failed: {result.stderr.strip()}")
-                return False
-
-        except subprocess.TimeoutExpired:
-            print("Git push timed out")
-            return False
-        except Exception as e:
-            print(f"Git push failed with exception: {e}")
+            # Push the branch to remote
+            refspec = f"refs/heads/{branch}"
+            remote.push([refspec], callbacks=callbacks)
+            return True
+        except pygit2.GitError as e:
+            print(f"Git push failed: {e}")
             return False
