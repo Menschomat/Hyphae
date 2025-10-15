@@ -237,7 +237,7 @@ class GitRepository:
             remote.fetch(callbacks=callbacks)
             return True
         except pygit2.GitError as e:
-            print(f"Git fetch failed: {e}")
+            logging.error(f"Git fetch failed: {e}")
             return False
 
     def pull_changes(
@@ -262,7 +262,9 @@ class GitRepository:
         try:
             remote_branch_ref = self.repo.lookup_reference(remote_branch_name)
         except KeyError:
-            print(f"Remote tracking branch {remote_branch_name} not found.")
+            logging.warning(
+                f"Remote tracking branch {remote_branch_name} not found."
+            )
             return False
 
         # 3. Get local branch
@@ -319,7 +321,7 @@ class GitRepository:
             return False
         else:
             # Conflict or other issue
-            print(f"Merge failed with analysis result: {merge_result}")
+            logging.error(f"Merge failed with analysis result: {merge_result}")
             return False
 
     def is_pull_needed(
@@ -416,5 +418,5 @@ class GitRepository:
             remote.push([refspec], callbacks=callbacks)
             return True
         except pygit2.GitError as e:
-            print(f"Git push failed: {e}")
+            logging.error(f"Git push failed: {e}")
             return False

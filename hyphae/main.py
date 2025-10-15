@@ -1,6 +1,7 @@
 """Main module for the Hyphae project."""
 
 import argparse
+import logging
 import sys
 
 from hyphae.app import run_app
@@ -26,27 +27,27 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.version:
-        print(f"Hyphae version: {__import__('hyphae').__version__}")
+        logging.info(f"Hyphae version: {__import__('hyphae').__version__}")
         return 0
 
     if args.cli:
         # CLI mode (placeholder for future implementation)
-        print("CLI mode selected - feature coming soon!")
-        print("For now, please use --tui for the Textual interface")
+        logging.info("CLI mode selected - feature coming soon!")
+        logging.info("For now, please use --tui for the Textual interface")
         return 0
 
     # Default to TUI mode (if no other action was taken)
     repo_path = get_repo_path()
-    print(f"Analyzing repository at: {repo_path}")
+    logging.info(f"Analyzing repository at: {repo_path}")
 
     try:
         run_app()
         return 0
     except KeyboardInterrupt:
-        print("\nHyphae application terminated by user")
+        logging.info("\nHyphae application terminated by user")
         return 0
     except Exception as e:
-        print(f"Error running Hyphae application: {e}")
+        logging.error(f"Error running Hyphae application: {e}")
         return 1
 
 

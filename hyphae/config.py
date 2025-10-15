@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 from typing import Any, Dict
 
@@ -9,8 +10,8 @@ CONFIG_FILE = Path("config.yaml")
 def load_config(config_file_path: Path = CONFIG_FILE) -> Dict[str, Any]:
     """Loads configuration from config.yaml."""
     if not config_file_path.exists():
-        print(
-            f"Warning: Configuration file not found at {config_file_path}."
+        logging.warning(
+            f"Configuration file not found at {config_file_path}."
             " Using default settings."
         )
         return {}
@@ -20,7 +21,9 @@ def load_config(config_file_path: Path = CONFIG_FILE) -> Dict[str, Any]:
             config = yaml.safe_load(f)
         return config if config is not None else {}
     except Exception as e:
-        print(f"Error loading configuration from {config_file_path}: {e}")
+        logging.error(
+            f"Error loading configuration from {config_file_path}: {e}"
+        )
         return {}
 
 

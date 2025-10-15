@@ -2,6 +2,7 @@
 
 import datetime
 import json
+import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -257,17 +258,17 @@ def push_if_remote_exists() -> None:
     """Pushes changes to the remote if one is configured."""
     repo = get_chat_repository()
     if repo.has_remote():
-        print("Remote found. Pulling latest changes...")
+        logging.info("Remote found. Pulling latest changes...")
         pull_success = repo.pull_changes()
         if pull_success:
-            print("Pull successful. Pushing changes...")
+            logging.info("Pull successful. Pushing changes...")
         else:
-            print("Pull failed. Attempting push anyway...")
+            logging.warning("Pull failed. Attempting push anyway...")
 
         success = repo.push_changes()
         if success:
-            print("Push successful.")
+            logging.info("Push successful.")
         else:
-            print("Push failed.")
+            logging.error("Push failed.")
     else:
-        print("No remote configured. Skipping push.")
+        logging.info("No remote configured. Skipping push.")
