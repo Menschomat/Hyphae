@@ -115,7 +115,7 @@ class HyphaeApp(App):
 
         if not repo.has_remote():
             return
-
+        logging.debug("Remote configured - Fetching changes")
         if repo.is_pull_needed(branch=self.current_branch):
             self.notify(
                 "Remote updates detected. Pulling changes...",

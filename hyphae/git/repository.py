@@ -2,11 +2,11 @@
 
 import logging
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, cast
 
 import pygit2
 
-from .credentials import get_credentials_callback
+from .credentials import get_remote_callbacks
 
 
 class GitRepository:
@@ -66,9 +66,7 @@ class GitRepository:
 
         # Clone the repository with authentication callbacks
         try:
-            callbacks = pygit2.RemoteCallbacks(
-                credentials=get_credentials_callback()
-            )
+            callbacks = get_remote_callbacks()
             self.repo = pygit2.clone_repository(
                 clone_url, str(self.repo_path), callbacks=callbacks
             )
@@ -85,7 +83,8 @@ class GitRepository:
         # Create README file
         readme_path = self.repo_path / "README.md"
         readme_path.write_text(
-            "# Hyphae Git Repository\n\nThis is a generic Git repository managed by Hyphae.\n"
+            "# Hyphae Git Repository\n\n"
+            "This is a generic Git repository managed by Hyphae.\n"
         )
 
         # Stage the README
@@ -106,7 +105,8 @@ class GitRepository:
         )
 
     def _ensure_branch(self, branch: str) -> None:
-        """Ensure the specified branch exists, creating an empty branch if it doesn't."""
+        """Ensure the specified branch exists, creating an empty branch if it
+        doesn't."""
         if not self.repo:
             return
 
@@ -129,9 +129,13 @@ class GitRepository:
             )
 
             # Create the branch pointing to this new commit
-            self.repo.create_branch(branch, self.repo[commit_oid])
+            self.repo.create_branch(
+                branch, cast(pygit2.Commit, self.repo[commit_oid])
+            )
 
-    def create_branch(self, branch_name: str, from_branch: str = None) -> bool:
+    def create_branch(
+        self, branch_name: str, from_branch: Optional[str] = None
+    ) -> bool:
         """Create a new branch.
 
         Args:
@@ -142,13 +146,15 @@ class GitRepository:
             True if successful, False otherwise
         """
         logging.debug(
-            f"GitUtils: Attempting to create branch '{branch_name}' from '{from_branch}'. Repo initialized: {self.repo is not None}"
+            f"GitUtils: Attempting to create branch '{branch_name}' "
+            f"from '{from_branch}'. Repo initialized: {self.repo is not None}"
         )
         if not self.repo:
             return False
 
         try:
-            # If from_branch is specified, use it; otherwise create empty branch
+            # If from_branch is specified, use it; otherwise create empty
+            # branch
             if from_branch:
                 try:
                     source_ref = self.repo.lookup_reference(
@@ -158,7 +164,9 @@ class GitRepository:
                 except KeyError:
                     # Branch doesn't exist, use current HEAD
                     commit = self.repo[self.repo.head.target]
-                self.repo.create_branch(branch_name, commit)
+                self.repo.create_branch(
+                    branch_name, cast(pygit2.Commit, commit)
+                )
             else:
                 # Create empty branch (orphan branch)
                 builder = self.repo.TreeBuilder()
@@ -175,7 +183,9 @@ class GitRepository:
                 )
 
                 # Create the branch pointing to this new commit
-                self.repo.create_branch(branch_name, self.repo[commit_oid])
+                self.repo.create_branch(
+                    branch_name, cast(pygit2.Commit, self.repo[commit_oid])
+                )
 
             return True
         except (KeyError, pygit2.GitError) as e:
@@ -232,7 +242,7 @@ class GitRepository:
         except KeyError:
             return False
 
-        callbacks = pygit2.RemoteCallbacks()
+        callbacks = get_remote_callbacks()
         try:
             remote.fetch(callbacks=callbacks)
             return True
@@ -241,7 +251,7 @@ class GitRepository:
             return False
 
     def pull_changes(
-        self, remote_name: str = "origin", branch: str = None
+        self, remote_name: str = "origin", branch: Optional[str] = None
     ) -> bool:
         """Pull changes from the specified remote and merge."""
         if not self.repo:
@@ -270,23 +280,23 @@ class GitRepository:
         # 3. Get local branch
         local_branch_ref = self.repo.lookup_reference(f"refs/heads/{branch}")
 
-        # Check if merge is needed (if local head is different from remote head)
+        # Check if merge is needed
         if local_branch_ref.target == remote_branch_ref.target:
             return True  # Already up to date
 
         # 4. Merge
-        # pygit2.Repository.merge returns a tuple (merge_result, merge_head_oid)
         # merge_result is a pygit2.MergeAnalysis
-        merge_result, _ = self.repo.merge(remote_branch_ref.target)
+        merge_result, _ = self.repo.merge_analysis(remote_branch_ref.target)
 
         if merge_result & pygit2.GIT_MERGE_ANALYSIS_FASTFORWARD:
             # Fast-forward merge
             self.repo.checkout(local_branch_ref)
             return True
         elif merge_result & pygit2.GIT_MERGE_ANALYSIS_UP_TO_DATE:
-            return True  # Already up to date (should have been caught earlier, but safe to check)
+            # Already up to date
+            return True
         elif merge_result & pygit2.GIT_MERGE_ANALYSIS_NONE:
-            # No merge needed (should have been caught earlier)
+            # No merge needed
             return True
         elif merge_result & pygit2.GIT_MERGE_ANALYSIS_NORMAL:
             # Recursive merge (3-way merge)
@@ -305,7 +315,8 @@ class GitRepository:
                 local_branch_ref.name,
                 author,
                 author,
-                f"Merge remote-tracking branch '{remote_branch_name}' into {branch}",
+                f"Merge remote-tracking branch '{remote_branch_name}' "
+                f"into {branch}",
                 tree,
                 parents,
             )
@@ -325,7 +336,7 @@ class GitRepository:
             return False
 
     def is_pull_needed(
-        self, remote_name: str = "origin", branch: str = None
+        self, remote_name: str = "origin", branch: Optional[str] = None
     ) -> bool:
         """Check if a pull is needed by comparing local and remote heads."""
         if not self.repo:
@@ -355,7 +366,7 @@ class GitRepository:
         return local_head_oid != remote_head_oid
 
     def get_remote_head_oid(
-        self, remote_name: str = "origin", branch: str = None
+        self, remote_name: str = "origin", branch: Optional[str] = None
     ) -> Optional[pygit2.Oid]:
         """Get the OID of the remote head for the current branch."""
         if not self.repo:
@@ -369,7 +380,7 @@ class GitRepository:
         remote_branch_name = f"refs/remotes/{remote_name}/{branch}"
         try:
             remote_branch_ref = self.repo.lookup_reference(remote_branch_name)
-            return remote_branch_ref.target
+            return remote_branch_ref.target  # type: ignore[return-value]
         except KeyError:
             return None
 
@@ -380,7 +391,7 @@ class GitRepository:
         return bool(list(self.repo.remotes))
 
     def push_changes(
-        self, remote_name: str = "origin", branch: str = None
+        self, remote_name: str = "origin", branch: Optional[str] = None
     ) -> bool:
         """Push changes to the specified remote.
 
@@ -408,9 +419,7 @@ class GitRepository:
                 return False
 
         # Use pygit2 push with credentials
-        callbacks = pygit2.RemoteCallbacks(
-            credentials=get_credentials_callback()
-        )
+        callbacks = get_remote_callbacks()
 
         try:
             # Push the branch to remote
