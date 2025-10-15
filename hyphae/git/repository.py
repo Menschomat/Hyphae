@@ -254,6 +254,7 @@ class GitRepository:
         self, remote_name: str = "origin", branch: Optional[str] = None
     ) -> bool:
         """Pull changes from the specified remote and merge."""
+        logging.info("Pulling changes")
         if not self.repo:
             return False
 
@@ -278,61 +279,108 @@ class GitRepository:
             return False
 
         # 3. Get local branch
-        local_branch_ref = self.repo.lookup_reference(f"refs/heads/{branch}")
+        try:
+            local_branch_ref = self.repo.lookup_reference(
+                f"refs/heads/{branch}"
+            )
+        except KeyError:
+            logging.error(f"Local branch refs/heads/{branch} not found.")
+            return False
 
         # Check if merge is needed
         if local_branch_ref.target == remote_branch_ref.target:
-            return True  # Already up to date
+            logging.info("No changes - already up to date")
+            return True
 
-        # 4. Merge
-        # merge_result is a pygit2.MergeAnalysis
+        # 4. Perform merge analysis
         merge_result, _ = self.repo.merge_analysis(remote_branch_ref.target)
+        logging.info(f"Merge analysis result: {merge_result}")
 
-        if merge_result & pygit2.GIT_MERGE_ANALYSIS_FASTFORWARD:
-            # Fast-forward merge
-            self.repo.checkout(local_branch_ref)
-            return True
-        elif merge_result & pygit2.GIT_MERGE_ANALYSIS_UP_TO_DATE:
-            # Already up to date
-            return True
-        elif merge_result & pygit2.GIT_MERGE_ANALYSIS_NONE:
-            # No merge needed
-            return True
-        elif merge_result & pygit2.GIT_MERGE_ANALYSIS_NORMAL:
-            # Recursive merge (3-way merge)
+        try:
+            if merge_result & pygit2.GIT_MERGE_ANALYSIS_UP_TO_DATE:
+                logging.info("Repository is already up to date")
+                return True
 
-            # Get the index after merge
-            index = self.repo.index
+            elif merge_result & pygit2.GIT_MERGE_ANALYSIS_FASTFORWARD:
+                logging.info("Performing fast-forward merge")
+                # Update the local branch reference to point to remote
+                local_branch_ref.set_target(remote_branch_ref.target)
+                # Update working directory
+                self.repo.checkout_tree(
+                    self.repo.get(remote_branch_ref.target)
+                )
+                # Update HEAD if we're on this branch
+                if self.repo.head.name == local_branch_ref.name:
+                    self.repo.head.set_target(remote_branch_ref.target)
+                return True
 
-            # Create the merge commit
-            author = pygit2.Signature("Hyphae System", "system@hyphae")
-            tree = index.write_tree()
+            elif merge_result & pygit2.GIT_MERGE_ANALYSIS_NORMAL:
+                logging.info("Performing normal (3-way) merge")
+                # Perform the merge
+                self.repo.merge(remote_branch_ref.target)
 
-            # Parents are local head and remote head
-            parents = [local_branch_ref.target, remote_branch_ref.target]
+                # Check for conflicts
+                if self.repo.index.conflicts is not None:
+                    logging.error(
+                        "Merge conflicts detected - manual resolution required"
+                    )
+                    # Clean up merge state
+                    self.repo.state_cleanup()
+                    return False
 
-            self.repo.create_commit(
-                local_branch_ref.name,
-                author,
-                author,
-                f"Merge remote-tracking branch '{remote_branch_name}' "
-                f"into {branch}",
-                tree,
-                parents,
-            )
+                # Create merge commit
+                tree = self.repo.index.write_tree()
+                author = pygit2.Signature("Hyphae System", "system@hyphae")
+                committer = author
 
-            # Update HEAD
-            self.repo.checkout(local_branch_ref)
-            return True
-        elif merge_result & pygit2.GIT_MERGE_ANALYSIS_UNBORN:
-            # Unborn branch
+                # Create the merge commit
+                merge_commit = self.repo.create_commit(
+                    local_branch_ref.name,  # Reference to update
+                    author,
+                    committer,
+                    f"Merge remote-tracking branch '{remote_name}/{branch}' into {branch}",
+                    tree,
+                    [
+                        local_branch_ref.target,
+                        remote_branch_ref.target,
+                    ],  # Parents
+                )
+
+                # Clean up merge state
+                self.repo.state_cleanup()
+
+                # Update working directory
+                self.repo.checkout_tree(self.repo.get(merge_commit))
+
+                logging.info("Normal merge completed successfully")
+                return True
+
+            elif merge_result & pygit2.GIT_MERGE_ANALYSIS_UNBORN:
+                logging.error("Cannot merge - local branch is unborn")
+                return False
+
+            elif merge_result & pygit2.GIT_MERGE_ANALYSIS_NONE:
+                logging.info("No merge necessary")
+                return True
+
+            else:
+                logging.error(
+                    f"Unhandled merge analysis result: {merge_result}"
+                )
+                return False
+
+        except pygit2.GitError as e:
+            logging.error(f"Git error during merge: {e}")
+            # Try to clean up any partial merge state
+            try:
+                if self.repo.index.conflicts is not None:
+                    self.repo.state_cleanup()
+            except:
+                pass
             return False
-        elif merge_result & pygit2.GIT_MERGE_ANALYSIS_NORMAL:
-            # Forced merge
-            return False
-        else:
-            # Conflict or other issue
-            logging.error(f"Merge failed with analysis result: {merge_result}")
+
+        except Exception as e:
+            logging.error(f"Unexpected error during merge: {e}")
             return False
 
     def is_pull_needed(
