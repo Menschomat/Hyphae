@@ -7,6 +7,11 @@ from typing import List, Optional, cast
 import pygit2
 
 from .credentials import get_remote_callbacks
+from .fetch import fetch_changes as fetch_changes_func
+from .pull import get_remote_head_oid as get_remote_head_oid_func
+from .pull import is_pull_needed as is_pull_needed_func
+from .pull import pull_changes as pull_changes_func
+from .push import push_changes as push_changes_func
 
 
 class GitRepository:
@@ -236,152 +241,15 @@ class GitRepository:
         """Fetch changes from the specified remote."""
         if not self.repo:
             return False
-
-        try:
-            remote = self.repo.remotes[remote_name]
-        except KeyError:
-            return False
-
-        callbacks = get_remote_callbacks()
-        try:
-            remote.fetch(callbacks=callbacks)
-            return True
-        except pygit2.GitError as e:
-            logging.error(f"Git fetch failed: {e}")
-            return False
+        return fetch_changes_func(self.repo, remote_name)
 
     def pull_changes(
         self, remote_name: str = "origin", branch: Optional[str] = None
     ) -> bool:
         """Pull changes from the specified remote and merge."""
-        logging.info("Pulling changes")
         if not self.repo:
             return False
-
-        if branch is None:
-            try:
-                branch = self.repo.head.shorthand
-            except pygit2.GitError:
-                return False
-
-        # 1. Fetch changes
-        if not self.fetch_changes(remote_name):
-            return False
-
-        # 2. Get remote tracking branch
-        remote_branch_name = f"refs/remotes/{remote_name}/{branch}"
-        try:
-            remote_branch_ref = self.repo.lookup_reference(remote_branch_name)
-        except KeyError:
-            logging.warning(
-                f"Remote tracking branch {remote_branch_name} not found."
-            )
-            return False
-
-        # 3. Get local branch
-        try:
-            local_branch_ref = self.repo.lookup_reference(
-                f"refs/heads/{branch}"
-            )
-        except KeyError:
-            logging.error(f"Local branch refs/heads/{branch} not found.")
-            return False
-
-        # Check if merge is needed
-        if local_branch_ref.target == remote_branch_ref.target:
-            logging.info("No changes - already up to date")
-            return True
-
-        # 4. Perform merge analysis
-        merge_result, _ = self.repo.merge_analysis(remote_branch_ref.target)
-        logging.info(f"Merge analysis result: {merge_result}")
-
-        try:
-            if merge_result & pygit2.GIT_MERGE_ANALYSIS_UP_TO_DATE:
-                logging.info("Repository is already up to date")
-                return True
-
-            elif merge_result & pygit2.GIT_MERGE_ANALYSIS_FASTFORWARD:
-                logging.info("Performing fast-forward merge")
-                # Update the local branch reference to point to remote
-                local_branch_ref.set_target(remote_branch_ref.target)
-                # Update working directory
-                self.repo.checkout_tree(
-                    self.repo.get(remote_branch_ref.target)
-                )
-                # Update HEAD if we're on this branch
-                if self.repo.head.name == local_branch_ref.name:
-                    self.repo.head.set_target(remote_branch_ref.target)
-                return True
-
-            elif merge_result & pygit2.GIT_MERGE_ANALYSIS_NORMAL:
-                logging.info("Performing normal (3-way) merge")
-                # Perform the merge
-                self.repo.merge(remote_branch_ref.target)
-
-                # Check for conflicts
-                if self.repo.index.conflicts is not None:
-                    logging.error(
-                        "Merge conflicts detected - manual resolution required"
-                    )
-                    # Clean up merge state
-                    self.repo.state_cleanup()
-                    return False
-
-                # Create merge commit
-                tree = self.repo.index.write_tree()
-                author = pygit2.Signature("Hyphae System", "system@hyphae")
-                committer = author
-
-                # Create the merge commit
-                merge_commit = self.repo.create_commit(
-                    local_branch_ref.name,  # Reference to update
-                    author,
-                    committer,
-                    f"Merge remote-tracking branch '{remote_name}/{branch}' into {branch}",
-                    tree,
-                    [
-                        local_branch_ref.target,
-                        remote_branch_ref.target,
-                    ],  # Parents
-                )
-
-                # Clean up merge state
-                self.repo.state_cleanup()
-
-                # Update working directory
-                self.repo.checkout_tree(self.repo.get(merge_commit))
-
-                logging.info("Normal merge completed successfully")
-                return True
-
-            elif merge_result & pygit2.GIT_MERGE_ANALYSIS_UNBORN:
-                logging.error("Cannot merge - local branch is unborn")
-                return False
-
-            elif merge_result & pygit2.GIT_MERGE_ANALYSIS_NONE:
-                logging.info("No merge necessary")
-                return True
-
-            else:
-                logging.error(
-                    f"Unhandled merge analysis result: {merge_result}"
-                )
-                return False
-
-        except pygit2.GitError as e:
-            logging.error(f"Git error during merge: {e}")
-            # Try to clean up any partial merge state
-            try:
-                if self.repo.index.conflicts is not None:
-                    self.repo.state_cleanup()
-            except:
-                pass
-            return False
-
-        except Exception as e:
-            logging.error(f"Unexpected error during merge: {e}")
-            return False
+        return pull_changes_func(self.repo, remote_name, branch)
 
     def is_pull_needed(
         self, remote_name: str = "origin", branch: Optional[str] = None
@@ -389,29 +257,7 @@ class GitRepository:
         """Check if a pull is needed by comparing local and remote heads."""
         if not self.repo:
             return False
-
-        if branch is None:
-            try:
-                branch = self.repo.head.shorthand
-            except pygit2.GitError:
-                return False
-
-        # Ensure we have the latest remote info
-        if not self.fetch_changes(remote_name):
-            return False
-
-        try:
-            local_head_oid = self.repo.head.target
-        except pygit2.GitError:
-            # No HEAD, likely an empty repo
-            return False
-
-        remote_head_oid = self.get_remote_head_oid(remote_name, branch)
-
-        if remote_head_oid is None:
-            return False  # No remote tracking branch found
-
-        return local_head_oid != remote_head_oid
+        return is_pull_needed_func(self.repo, remote_name, branch)
 
     def get_remote_head_oid(
         self, remote_name: str = "origin", branch: Optional[str] = None
@@ -419,18 +265,7 @@ class GitRepository:
         """Get the OID of the remote head for the current branch."""
         if not self.repo:
             return None
-
-        if branch is None:
-            try:
-                branch = self.repo.head.shorthand
-            except pygit2.GitError:
-                return None
-        remote_branch_name = f"refs/remotes/{remote_name}/{branch}"
-        try:
-            remote_branch_ref = self.repo.lookup_reference(remote_branch_name)
-            return remote_branch_ref.target  # type: ignore[return-value]
-        except KeyError:
-            return None
+        return get_remote_head_oid_func(self.repo, remote_name, branch)
 
     def has_remote(self) -> bool:
         """Check if the repository has any remotes configured."""
@@ -441,39 +276,7 @@ class GitRepository:
     def push_changes(
         self, remote_name: str = "origin", branch: Optional[str] = None
     ) -> bool:
-        """Push changes to the specified remote.
-
-        Args:
-            remote_name: Name of the remote to push to.
-            branch: Branch to push (if None, uses current branch).
-
-        Returns:
-            True if push was successful, False otherwise.
-        """
+        """Push changes to the specified remote."""
         if not self.repo:
             return False
-
-        try:
-            remote = self.repo.remotes[remote_name]
-        except KeyError:
-            # Remote not found
-            return False
-
-        if branch is None:
-            try:
-                branch = self.repo.head.shorthand
-            except pygit2.GitError:
-                # No HEAD
-                return False
-
-        # Use pygit2 push with credentials
-        callbacks = get_remote_callbacks()
-
-        try:
-            # Push the branch to remote
-            refspec = f"refs/heads/{branch}"
-            remote.push([refspec], callbacks=callbacks)
-            return True
-        except pygit2.GitError as e:
-            logging.error(f"Git push failed: {e}")
-            return False
+        return push_changes_func(self.repo, remote_name, branch)
