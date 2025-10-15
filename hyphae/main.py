@@ -1,45 +1,44 @@
 """Main module for the Hyphae project."""
 
-import sys
 import argparse
+import sys
+
 from hyphae.app import run_app
 from hyphae.config import get_repo_path
 
 
 def main() -> int:
     """Main entry point for the application.
-    
+
     Returns:
         Exit code (0 for success, non-zero for error)
     """
-    parser = argparse.ArgumentParser(description="Hyphae - Git-Based Chat System")
-    parser.add_argument(
-        "--cli",
-        action="store_true", 
-        help="Use command-line interface"
+    parser = argparse.ArgumentParser(
+        description="Hyphae - Git-Based Chat System"
     )
     parser.add_argument(
-        "--version", 
-        action="store_true", 
-        help="Show version information"
+        "--cli", action="store_true", help="Use command-line interface"
     )
-    
+    parser.add_argument(
+        "--version", action="store_true", help="Show version information"
+    )
+
     args = parser.parse_args()
-    
+
     if args.version:
         print(f"Hyphae version: {__import__('hyphae').__version__}")
         return 0
-    
+
     if args.cli:
         # CLI mode (placeholder for future implementation)
         print("CLI mode selected - feature coming soon!")
         print("For now, please use --tui for the Textual interface")
         return 0
-    
+
     # Default to TUI mode (if no other action was taken)
     repo_path = get_repo_path()
     print(f"Analyzing repository at: {repo_path}")
-    
+
     try:
         run_app()
         return 0

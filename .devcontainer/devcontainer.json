@@ -1,7 +1,6 @@
 {
   "name": "Hyphae Python 3.14",
   "image": "mcr.microsoft.com/devcontainers/base:trixie",
-  
   // Features to add to the dev container. More info: https://containers.dev/features.
   "features": {
     "ghcr.io/devcontainers/features/python:1": {
@@ -10,10 +9,8 @@
     "ghcr.io/devcontainers/features/git:1": {},
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
-
   // Use 'postCreateCommand' to run commands after the container is created.
   "postCreateCommand": "pip install poetry && poetry install",
-
   // Configure tool-specific properties.
   "customizations": {
     "vscode": {
@@ -26,7 +23,9 @@
         "ms-python.mypy-type-checker",
         "ms-python.pytest",
         "kilocode.kilo-code",
-        "oderwat.indent-rainbow"
+        "oderwat.indent-rainbow",
+        "mikoz.autoflake-extension",
+        "KevinRose.vsc-python-indent"
       ],
       "settings": {
         "python.defaultInterpreterPath": "/workspaces/hyphae/.venv/bin/python",
@@ -43,7 +42,6 @@
       }
     }
   },
-
   // Mounts for credential forwarding (cross-platform)
   "mounts": [
     {
@@ -59,14 +57,11 @@
       "consistency": "cached"
     }
   ],
-
   // Forward ports for development
   "forwardPorts": [],
-
   // Use 'portsAttributes' to set default properties for specific forwarded ports. 
   // More info: https://containers.dev/implementors/json_reference/#port-attributes
   "portsAttributes": {},
-
   // Use 'otherPortsAttributes' to configure any ports that aren't configured using 'portsAttributes'.
   "otherPortsAttributes": {
     "onAutoForward": "silent"

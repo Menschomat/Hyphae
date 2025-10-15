@@ -2,7 +2,6 @@
 
 import tempfile
 import shutil
-import pytest
 from pathlib import Path
 
 from hyphae.git_integration import GitChatRepository

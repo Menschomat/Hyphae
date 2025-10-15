@@ -9,7 +9,6 @@ from textual.containers import Container, Vertical
 from textual.widgets import Static, Input, Button, Label
 from textual.screen import Screen
 
-from hyphae.git_integration import get_chat_repository
 from hyphae.config import CSS_PATH
 from textual.reactive import reactive
 
