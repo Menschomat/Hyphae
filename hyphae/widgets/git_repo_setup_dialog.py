@@ -7,13 +7,11 @@ from textual.containers import Container, Vertical
 from textual.screen import Screen
 from textual.widgets import Button, Input, Label, Static
 
-from hyphae.config import CSS_PATH
-
 
 class GitRepoSetupDialog(Screen):
     """A modal dialog screen for setting up a git repository."""
 
-    CSS_PATH = CSS_PATH
+    CCSS_PATH = "../styles.tcss"
 
     def compose(self) -> ComposeResult:
         with Vertical(id="dialog-container"):

@@ -33,6 +33,3 @@ def get_repo_path(config_file_path: Path = CONFIG_FILE) -> str:
 
 # Load configuration globally on import
 CONFIG = load_config()
-
-# UI Constants
-CSS_PATH = "styles.css"

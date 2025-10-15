@@ -8,13 +8,13 @@ from textual.containers import Container, Vertical
 from textual.screen import Screen
 from textual.widgets import Button, Input, Label, Static
 
-from hyphae.config import CSS_PATH
+# from hyphae.config import CSS_PATH
 
 
 class NewChatDialog(Screen):
     """A modal dialog screen for creating a new chat/branch."""
 
-    CSS_PATH = CSS_PATH
+    CSS_PATH = "../styles.tcss"
 
     def compose(self) -> ComposeResult:
         with Vertical(id="dialog-container"):

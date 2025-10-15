@@ -5,8 +5,7 @@ import logging
 from textual.app import App, ComposeResult
 from textual.widgets import Button, Footer, Header, Input
 
-from hyphae.config import CSS_PATH
-from hyphae.git_integration import (
+from hyphae.git import (
     add_chat_message,
     create_chat_repository,
     get_chat_messages,
@@ -23,7 +22,7 @@ from hyphae.widgets import (
 class HyphaeApp(App):
     """Main Hyphae Textual application."""
 
-    CSS_PATH = CSS_PATH
+    CSS_PATH = "styles.tcss"
 
     def __init__(self) -> None:
         super().__init__()

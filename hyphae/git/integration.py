@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional
 
 import pygit2
 
-from .basic_git_repository import GitRepository
+from .repository import GitRepository
 
 
 class GitChatRepository(GitRepository):
