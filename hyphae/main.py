@@ -5,8 +5,7 @@ import logging
 import sys
 
 from hyphae.app import run_app
-from hyphae.config import get_repo_path
-from hyphae.logging_utils import setup_logging
+from hyphae.utils import get_repo_path, setup_logging
 
 setup_logging()
 
