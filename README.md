@@ -1,4 +1,9 @@
 # Hyphae
+<p align="center">
+  <img src="assets/hyphaesmall.webp" alt="Hyphae Banner">
+</p>
+
+
 
 **A Git-based chat system concept with terminal UI, encryption, and full Git workflow integration**
 
