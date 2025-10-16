@@ -1,5 +1,5 @@
 {
-  "name": "Hyphae Python 3.14",
+  "name": "Hyphae Python 3.13",
   "image": "mcr.microsoft.com/devcontainers/base:trixie",
   // Features to add to the dev container. More info: https://containers.dev/features.
   "features": {
@@ -10,7 +10,7 @@
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
   // Use 'postCreateCommand' to run commands after the container is created.
-  "postCreateCommand": "pip install poetry && poetry install",
+  "postCreateCommand": "sudo apt update && sudo apt install -y libfuse2 && pip install poetry && poetry install",
   // Configure tool-specific properties.
   "customizations": {
     "vscode": {
