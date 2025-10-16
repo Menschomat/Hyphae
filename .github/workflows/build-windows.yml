@@ -26,7 +26,7 @@ jobs:
         python -m pip install --upgrade pip
         python -m pip install pipx
         pipx install poetry
-        poetry install --only main,build
+        poetry install
 
     - name: Build MSI
       run: poetry run python setup.py bdist_msi

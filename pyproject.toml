@@ -11,7 +11,6 @@ python = "^3.13"
 textual = "^0.73.0"
 pygit2 = "^1.15.0"
 PyYAML = "^6.0"
-cx-freeze = "^8.4.1"
 certifi = "^2025.10.5"
 
 [tool.poetry.group.dev.dependencies]
@@ -22,6 +21,7 @@ flake8 = "^6.0"
 mypy = "^1.0"
 pre-commit = "^3.0"
 types-PyYAML = "^6.0"
+cx-freeze = "^8.4.1"
 
 [build-system]
 requires = ["poetry-core"]
