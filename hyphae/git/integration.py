@@ -167,6 +167,24 @@ class GitChatRepository(GitRepository):
 
         return parsed_messages
 
+    def create_branch(
+        self, branch_name: str, from_branch: Optional[str] = None
+    ) -> bool:
+        """Create a new orphan branch for chat messages.
+
+        Chat branches are always orphan branches to keep messages separate.
+        The from_branch parameter is ignored for chat repositories.
+
+        Args:
+            branch_name: Name of the new branch
+            from_branch: Ignored - chat branches are always orphan
+
+        Returns:
+            True if successful, False otherwise
+        """
+        # Always create orphan branch for chat messages
+        return super().create_branch(branch_name, None)
+
     def _parse_commit_message(
         self, commit: pygit2.Commit
     ) -> Optional[Dict[str, Any]]:
