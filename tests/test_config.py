@@ -37,7 +37,7 @@ def test_load_config_success(temp_config_file):
     assert config_data == expected_config
 
 
-def test_load_config_file_not_found(tmp_path, capsys):
+def test_load_config_file_not_found(tmp_path, caplog):
     """Test case where config file does not exist."""
     non_existent_path = tmp_path / "non_existent.yaml"
 
@@ -45,10 +45,8 @@ def test_load_config_file_not_found(tmp_path, capsys):
     assert config_data == {}
 
     # Check warning message
-    captured = capsys.readouterr()
     assert (
-        f"Warning: Configuration file not found at {non_existent_path}"
-        in captured.out
+        f"Configuration file not found at {non_existent_path}." in caplog.text
     )
 
 
@@ -60,7 +58,7 @@ def test_load_config_empty_file(temp_config_file):
     assert config_data == {}
 
 
-def test_load_config_parsing_error(temp_config_file, capsys):
+def test_load_config_parsing_error(temp_config_file, caplog):
     """Test case where config file has invalid YAML content."""
     invalid_yaml = "key: [unclosed_list"
 
@@ -70,9 +68,8 @@ def test_load_config_parsing_error(temp_config_file, capsys):
     assert config_data == {}
 
     # Check error message
-    captured = capsys.readouterr()
     assert (
-        f"Error loading configuration from {temp_config_file}" in captured.out
+        f"Error loading configuration from {temp_config_file}:" in caplog.text
     )
 
 
