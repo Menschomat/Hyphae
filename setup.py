@@ -25,14 +25,20 @@ bdist_msi_options = {
     "initial_target_dir": r"[LocalAppDataFolder]\Hyphae",
     "data": {
         "Shortcut": [
-            {
-                "name": "Hyphae",
-                "description": "A modern Python project",
-                "target": r"[LocalAppDataFolder]\Hyphae\hyphae.exe",
-                "arguments": "",
-                "directory": "ProgramMenuFolder",
-                "icon": None,
-            }
+            (
+                "Hyphae",  # Shortcut
+                "ProgramMenuFolder",  # Directory_
+                "Hyphae",  # Name
+                "hyphae.exe",  # Component_
+                r"[LocalAppDataFolder]\Hyphae\hyphae.exe",  # Target
+                "",  # Arguments
+                "A modern Python project",  # Description
+                None,  # Hotkey
+                None,  # Icon_
+                0,  # IconIndex
+                None,  # ShowCmd
+                None,  # WkDir
+            )
         ]
     },
 }
