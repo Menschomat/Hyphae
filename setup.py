@@ -19,6 +19,24 @@ build_exe_options = {
     "include_msvcr": False,
 }
 
+bdist_msi_options = {
+    "upgrade_code": "{ef17f15a-ab45-442f-b4d9-73c697c6e3c8}",
+    "add_to_path": False,
+    "initial_target_dir": r"[LocalAppDataFolder]\Hyphae",
+    "data": {
+        "Shortcut": [
+            {
+                "name": "Hyphae",
+                "description": "A modern Python project",
+                "target": r"[LocalAppDataFolder]\Hyphae\hyphae.exe",
+                "arguments": "",
+                "directory": "ProgramMenuFolder",
+                "icon": None,
+            }
+        ]
+    },
+}
+
 executables = [
     Executable(
         "hyphae/main.py",
@@ -32,6 +50,6 @@ setup(
     name="Hyphae",
     version="0.1.0",
     description="A modern Python project",
-    options={"build_exe": build_exe_options},
+    options={"build_exe": build_exe_options, "bdist_msi": bdist_msi_options},
     executables=executables,
 )

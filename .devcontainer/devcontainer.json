@@ -25,7 +25,8 @@
         "kilocode.kilo-code",
         "oderwat.indent-rainbow",
         "mikoz.autoflake-extension",
-        "KevinRose.vsc-python-indent"
+        "KevinRose.vsc-python-indent",
+        "github.vscode-github-actions"
       ],
       "settings": {
         "python.defaultInterpreterPath": "/workspaces/hyphae/.venv/bin/python",
