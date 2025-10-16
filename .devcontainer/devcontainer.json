@@ -45,13 +45,13 @@
   // Mounts for credential forwarding (cross-platform)
   "mounts": [
     {
-      "source": "${localEnv:HOME}/.gitconfig",
+      "source": "${localEnv:USERPROFILE}${localEnv:HOME}/.gitconfig",
       "target": "/home/vscode/.gitconfig",
       "type": "bind",
       "consistency": "cached"
     },
     {
-      "source": "${localEnv:HOME}/.ssh",
+      "source": "${localEnv:USERPROFILE}${localEnv:HOME}/.ssh",
       "target": "/home/vscode/.ssh",
       "type": "bind",
       "consistency": "cached"
