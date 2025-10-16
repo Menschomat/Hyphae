@@ -1,20 +1,12 @@
-"""Setup script for cx_Freeze to build the Hyphae application."""
-
-import os
-
-import certifi  # <-- add this import
 from cx_Freeze import Executable, setup
-
-certifi_cacert = certifi.where()
+import certifi
 
 build_exe_options = {
     "packages": ["textual", "pygit2", "yaml", "certifi"],
-    "excludes": [],
     "include_files": [
         ("hyphae/styles.tcss", "styles.tcss"),
         ("config.yaml", "config.yaml"),
-        # Bundle a copy of certifi's CA file next to the exe:
-        (certifi_cacert, "cacert.pem"),
+        (certifi.where(), "cacert.pem"),
     ],
     "include_msvcr": False,
 }
@@ -26,18 +18,18 @@ bdist_msi_options = {
     "data": {
         "Shortcut": [
             (
-                "Hyphae",  # Shortcut
-                "ProgramMenuFolder",  # Directory_
-                "Hyphae",  # Name
-                "hyphae.exe",  # Component_
-                r"[LocalAppDataFolder]\Hyphae\hyphae.exe",  # Target
-                "",  # Arguments
-                "A modern Python project",  # Description
-                None,  # Hotkey
-                None,  # Icon_
-                0,  # IconIndex
-                None,  # ShowCmd
-                None,  # WkDir
+                "HyphaeShortcut",          # Shortcut (primary key)
+                "ProgramMenuFolder",       # Directory_
+                "Hyphae",                  # Name shown in Start Menu
+                "TARGETDIR",               # Component_  <-- IMPORTANT
+                "[TARGETDIR]hyphae.exe",   # Target      <-- points to file in TARGETDIR
+                "",                        # Arguments
+                "A modern Python project", # Description
+                None,                      # Hotkey
+                None,                      # Icon_
+                0,                         # IconIndex
+                None,                      # ShowCmd
+                "TARGETDIR",               # WkDir
             )
         ]
     },
@@ -46,8 +38,8 @@ bdist_msi_options = {
 executables = [
     Executable(
         "hyphae/main.py",
-        base=None,
-        target_name="hyphae",
+        base=None,                 # use "Win32GUI" if you want no console window
+        target_name="hyphae.exe",  # <- ensure the file name matches the shortcut
         icon=None,
     )
 ]
