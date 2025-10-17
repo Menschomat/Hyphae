@@ -20,6 +20,16 @@ from hyphae.widgets import (
 )
 
 
+def _add_welcome_message(branch: str) -> None:
+    """Add a welcome message to the specified branch."""
+    add_chat_message(
+        "Welcome to Hyphae! This is a Git-based chat system where "
+        "messages are stored as empty commits.",
+        "System",
+        branch,
+    )
+
+
 class HyphaeApp(App):
     """Main Hyphae Textual application."""
 
@@ -61,12 +71,7 @@ class HyphaeApp(App):
 
         # If no messages, add welcome message
         if not self.messages:
-            add_chat_message(
-                "Welcome to Hyphae! This is a Git-based chat system where "
-                "messages are stored as empty commits.",
-                "System",
-                self.current_branch,
-            )
+            _add_welcome_message(self.current_branch)
             self.messages = get_chat_messages(self.current_branch)
 
         self.query_one("#chat-area", ChatArea).messages = self.messages
@@ -257,12 +262,7 @@ class HyphaeApp(App):
 
         # If no messages, add welcome message
         if not self.messages:
-            add_chat_message(
-                "Welcome to Hyphae! This is a Git-based chat system where "
-                "messages are stored as empty commits.",
-                "System",
-                self.current_branch,
-            )
+            _add_welcome_message(self.current_branch)
             self.messages = get_chat_messages(self.current_branch)
 
         self.query_one("#chat-area", ChatArea).messages = self.messages
