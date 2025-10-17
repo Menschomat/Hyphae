@@ -1,6 +1,6 @@
 # Configuration for Hyphae
 # Specify the path to the repository you want to analyze.
-repo_path: ".hyphae_repo"
+repo_path: ".hyphae_chat"
 
 # Fetch interval in seconds for checking remote updates
 fetch_interval: 10
