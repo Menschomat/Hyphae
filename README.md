@@ -5,25 +5,24 @@
 
 
 
-**A Git-based chat system concept with terminal UI, encryption, and full Git workflow integration**
+**A Git-based chat system with terminal UI, encryption, and full Git workflow integration**
 
-Hyphae is a conceptual chat application that aims to leverage Git's powerful version control capabilities to create a distributed, offline-capable chat platform. The vision is to transform Git branches into chatrooms and enable seamless collaboration through familiar Git workflows.
+Hyphae is a working chat application that leverages Git's powerful version control capabilities to create a distributed, offline-capable chat platform. It transforms Git branches into chatrooms and enables seamless collaboration through familiar Git workflows.
 
-## 🚀 Concept Overview
+## 🚀 Overview
 
 Hyphae reimagines chat systems by using Git as the underlying protocol and storage mechanism:
 
 - **Git-Based Architecture**: Every chat is a Git repository, every conversation a commit
 - **Terminal UI**: Beautiful, intuitive terminal interface for seamless chat experience
-- **End-to-End Encryption**: Secure messaging with built-in encryption
+- **End-to-End Encryption**: Secure messaging with built-in encryption (planned)
 - **Branch-Based Chatrooms**: Create chatrooms as Git branches, merge conversations
 - **Full Git Integration**: Leverage branching, merging, and version control for conversations
 - **Offline Capable**: Chat without internet connection, sync when online
-- **Distributed**: No central server required - peer-to-peer communication
 
-## 🏗️ Architectural Vision
+## 🏗️ Architecture
 
-The concept transforms Git concepts into chat features:
+The application transforms Git concepts into chat features:
 
 | Git Concept | Hyphae Feature |
 |-------------|----------------|
@@ -32,39 +31,25 @@ The concept transforms Git concepts into chat features:
 | Commit | Message |
 | Merge | Combine conversations |
 | Push/Pull | Sync with remote |
-| Fork | Create chat copy |
 
-## 🔒 Security & Encryption Concept
 
-The vision includes end-to-end encryption:
-- Each message encrypted before commit
-- Public/private key pairs for user authentication
-- Secure key exchange using Git's SSH/GPG infrastructure
-- Optional GPG signing for message verification
-
-## 🌐 Offline & Distributed Vision
-
-- **Offline Messaging**: Compose and queue messages while offline
-- **Automatic Sync**: Messages sync when connection is restored
-- **Peer Discovery**: Find and connect to other Hyphae users
-- **Conflict Resolution**: Git's merge conflict resolution for chat synchronization
 
 ## 📋 Current Status
 
-**Development in Progress** - The application now includes a basic Textual TUI interface for chat functionality. This represents the first implementation phase of the Hyphae vision.
+**Working Application** - Hyphae is a functional Git-based chat system with a complete Textual TUI interface and full Git integration for message storage.
 
 ### ✅ Implemented Features
 - **Textual TUI Interface**: Modern terminal user interface built with Textual
-- **Basic Chat Interface**: Message input and display functionality
-- **Git Integration Ready**: Architecture prepared for Git-based storage
+- **Git-Based Message Storage**: Messages stored as Git commits with metadata
+- **Branch-Based Chatrooms**: Create and switch between chat branches
+- **Repository Management**: Local repository creation and remote cloning
+- **Automatic Sync**: Pull/push changes to remote repositories
 - **Command Line Interface**: Both TUI and CLI modes available
+- **Configuration System**: YAML-based configuration for user settings
 
 ### 🚧 Planned Features
-- Git repository integration for message storage
-- Branch-based chatroom management
 - End-to-end encryption
-- Peer-to-peer networking
-- Offline capability
+- Advanced Git operations (merging)
 
 ## 🛠️ Development Setup (Current)
 
@@ -94,16 +79,41 @@ poetry run python -m hyphae.main --cli
 - **F1**: Show help information
 ## 📁 Project Structure
 
-
 ```
 hyphae/
 ├── hyphae/              # Main package
 │   ├── __init__.py
 │   ├── main.py          # Entry point with CLI/TUI modes
 │   ├── app.py           # Textual TUI application
-│   └── styles.css       # External CSS styles for TUI
+│   ├── styles.tcss      # Textual CSS styles for TUI
+│   ├── git/             # Git integration module
+│   │   ├── __init__.py
+│   │   ├── integration.py  # Chat-specific Git operations
+│   │   ├── repository.py   # Generic Git repository management
+│   │   ├── credentials.py  # Git authentication
+│   │   ├── fetch.py        # Remote fetching operations
+│   │   ├── pull.py         # Pull operations
+│   │   └── push.py         # Push operations
+│   ├── utils/           # Utility modules
+│   │   ├── __init__.py
+│   │   ├── config.py    # Configuration management
+│   │   └── logging.py   # Logging utilities
+│   ├── widgets/         # Textual UI widgets
+│   │   ├── __init__.py
+│   │   ├── chat_area.py     # Chat message display
+│   │   ├── chat_message.py  # Individual message widget
+│   │   ├── message_input.py # Message input widget
+│   │   ├── new_chat_dialog.py    # New chat creation dialog
+│   │   ├── git_repo_setup_dialog.py  # Repository setup dialog
+│   │   └── py.typed
+│   └── py.typed
 ├── tests/               # Test suite
-├── pyproject.toml       # Project configuration (with Textual)
+├── assets/              # Static assets
+│   └── hyphaesmall.webp # Logo image
+├── pyproject.toml       # Project configuration
+├── poetry.lock          # Poetry lock file
+├── config.yaml          # Default configuration
+├── setup.py             # Setup script
 ├── README.md
 └── .gitignore
 ```
@@ -112,13 +122,13 @@ hyphae/
 
 The implementation is being developed incrementally:
 
+### ✅ Phase 1: Core Git Integration
+- **Status**: COMPLETED
+- **Features**: Git repository management, message storage as commits, branch-based chatrooms, remote sync
+
 ### ✅ Phase 2: Terminal UI Interface
 - **Status**: COMPLETED
-- **Features**: Textual TUI with chat interface, message display, input handling
-
-### 🔄 Phase 1: Basic Git Repository Management
-- **Status**: IN PROGRESS
-- **Features**: Git integration for message storage, branch-based chatrooms
+- **Features**: Textual TUI with chat interface, message display, input handling, repository setup dialogs
 
 ### 📋 Phase 3: Encryption Layer
 - **Status**: PLANNED
@@ -126,16 +136,11 @@ The implementation is being developed incrementally:
 
 ### 📋 Phase 4: Advanced Git Integration
 - **Status**: PLANNED
-- **Features**: Merge conversations, conflict resolution
-
-### 📋 Phase 5: Peer-to-Peer Networking
-- **Status**: PLANNED
-- **Features**: Distributed chat, offline capability
+- **Features**: Merge conversations, advanced branching
 
 ## 🤝 Contributing
 
-This is a conceptual project. As development progresses, contribution guidelines will be established.
-
+Hyphae is an active project with a working codebase. Contributions are welcome! Please see the development setup instructions above to get started.
 ---
 
-**Hyphae**: A vision for conversations that branch out and merge together, powered by Git.
+**Hyphae**: Conversations that branch out and merge together, powered by Git.
