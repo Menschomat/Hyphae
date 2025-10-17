@@ -9,6 +9,23 @@
 
 Hyphae is a working chat application that leverages Git's powerful version control capabilities to create a distributed, offline-capable chat platform. It transforms Git branches into chatrooms and enables seamless collaboration through familiar Git workflows.
 
+> [!Warning]
+>  **Hyphae is in "Work in Progress"-State** and requires Git to be properly configured on your system before use:
+> 
+> - **Git User Configuration**: Set your Git username and email:
+>   ```bash
+>   git config --global user.name "Your Name"
+>   git config --global user.email "your.email@example.com"
+>   ```
+> 
+> - **Remote Repository Access**: If using remote repositories, configure authentication:
+>   - **SSH (Recommended)**: Set up SSH keys and add them to your Git hosting service
+>     - **Note**: SSH support is currently not enabled on Windows. For Windows users, clone the repository manually using Git commands and then configure the local path in `config.yaml`
+>   - **HTTPS**: Configure Git credential helper or personal access tokens
+> 
+> Without proper Git configuration, Hyphae will not be able to create commits or sync with remote repositories.
+
+
 ## 🚀 Overview
 
 Hyphae reimagines chat systems by using Git as the underlying protocol and storage mechanism:
@@ -52,6 +69,8 @@ The application transforms Git concepts into chat features:
 - Advanced Git operations (merging)
 
 ## 🛠️ Development Setup (Current)
+
+### Installation
 
 The project is currently set up as a Python project using Poetry for dependency management:
 
