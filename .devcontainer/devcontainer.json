@@ -28,7 +28,8 @@
         "KevinRose.vsc-python-indent",
         "github.vscode-github-actions",
         "VisualStudioExptTeam.vscodeintellicode",
-        "christian-kohler.path-intellisense"
+        "christian-kohler.path-intellisense",
+        "redhat.vscode-yaml"
       ],
       "settings": {
         "python.defaultInterpreterPath": "/workspaces/hyphae/.venv/bin/python",
