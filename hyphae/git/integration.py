@@ -1,8 +1,9 @@
 """Git integration module for Hyphae chat system using pygit2."""
 
-import datetime
 import json
 import logging
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -12,61 +13,82 @@ from hyphae.utils.config import get_repo_path
 
 from .repository import GitRepository
 
+# Constants
+CHAT_COMMIT_PREFIX = "Chat: "
+INITIAL_COMMIT_MESSAGE = "Initial commit: Hyphae chat repository"
+SYSTEM_AUTHOR_NAME = "Hyphae System"
+SYSTEM_AUTHOR_EMAIL = "system@hyphae"
+DEFAULT_SENDER = "You"
+UNKNOWN_SENDER = "Unknown"
+BRANCH_REF_PREFIX = "refs/heads/"
+README_CONTENT = """# Hyphae Chat Repository
+
+This repository stores chat messages as Git commits.
+"""
+
+
+@dataclass
+class ChatMessage:
+    """Represents a chat message with metadata."""
+
+    message: str
+    sender: str
+    timestamp: str
+    commit_sha: str
+
+
+class GitChatError(Exception):
+    """Custom exception for Git chat repository errors."""
+
+    pass
+
 
 class GitChatRepository(GitRepository):
     """Git repository manager for chat messages using empty commits."""
 
     def __init__(
         self, repo_path: Optional[str] = None, clone_url: Optional[str] = None
-    ):
+    ) -> None:
         """Initialize the git chat repository.
 
         Args:
             repo_path: Path to the git repository
             clone_url: URL to clone from (if None, creates local repo)
         """
-        if repo_path:
-            self.repo_path = Path(repo_path)
-        else:
-            self.repo_path = Path(get_repo_path())
-        logging.info(f"Using repository at: {self.repo_path}")
-        self.repo: Optional[pygit2.Repository] = None
-        if clone_url:
-            self._clone_repository(clone_url)
-        else:
-            self._initialize_repository()
+        super().__init__(repo_path or str(get_repo_path()), clone_url)
+        logging.info(f"Using chat repository at: {self.repo_path}")
 
     def _create_initial_commit(self) -> None:
-        """Create initial commit for the repository."""
+        """Create initial commit for the chat repository."""
         if not self.repo:
             return
 
         # Create README file
         readme_path = self.repo_path / "README.md"
-        readme_path.write_text(
-            "# Hyphae Chat Repository\n\n"
-            "This repository stores chat messages as Git commits.\n"
-        )
+        readme_path.write_text(README_CONTENT)
 
-        # Stage the README
+        # Stage and commit the README
         index = self.repo.index
         index.add("README.md")
         index.write()
 
         # Create initial commit
-        author = pygit2.Signature("Hyphae System", "system@hyphae")
+        author = pygit2.Signature(SYSTEM_AUTHOR_NAME, SYSTEM_AUTHOR_EMAIL)
         tree = index.write_tree()
         self.repo.create_commit(
             "HEAD",
             author,
             author,
-            "Initial commit: Hyphae chat repository",
+            INITIAL_COMMIT_MESSAGE,
             tree,
             [],
         )
 
     def add_message(
-        self, message: str, sender: str = "You", branch: Optional[str] = None
+        self,
+        message: str,
+        sender: str = DEFAULT_SENDER,
+        branch: Optional[str] = None,
     ) -> str:
         """Add a chat message as an empty commit.
 
@@ -77,17 +99,21 @@ class GitChatRepository(GitRepository):
 
         Returns:
             Commit SHA of the created commit
+
+        Raises:
+            GitChatError: If repository is not initialized or commit fails
         """
         if not self.repo:
-            raise RuntimeError("Repository not initialized")
+            raise GitChatError("Repository not initialized")
 
         # If branch is specified, switch to it first
         if branch:
             self._ensure_branch(branch)
-            self.switch_branch(branch)
+            if not self.switch_branch(branch):
+                raise GitChatError(f"Failed to switch to branch '{branch}'")
 
-        # Create commit metadata
-        timestamp = datetime.datetime.now().isoformat()
+        # Create commit metadata with timezone-aware timestamp
+        timestamp = datetime.now(timezone.utc).isoformat()
         commit_message = self._format_commit_message(
             message, sender, timestamp
         )
@@ -105,14 +131,17 @@ class GitChatRepository(GitRepository):
 
         # Create the commit
         author = pygit2.Signature(sender, f"{sender.lower()}@hyphae")
-        commit_oid = self.repo.create_commit(
-            "HEAD",  # Commit to current HEAD
-            author,
-            author,
-            commit_message,
-            tree,
-            parent,
-        )
+        try:
+            commit_oid = self.repo.create_commit(
+                "HEAD",  # Commit to current HEAD
+                author,
+                author,
+                commit_message,
+                tree,
+                parent,
+            )
+        except pygit2.GitError as e:
+            raise GitChatError(f"Failed to create commit: {e}") from e
 
         return str(commit_oid)
 
@@ -121,11 +150,11 @@ class GitChatRepository(GitRepository):
     ) -> str:
         """Format the commit message with chat metadata using JSON."""
         data = {"sender": sender, "message": message, "timestamp": timestamp}
-        return f"Chat: {json.dumps(data)}"
+        return f"{CHAT_COMMIT_PREFIX}{json.dumps(data, separators=(',', ':'))}"
 
     def get_messages(
         self, branch: Optional[str] = None, limit: Optional[int] = None
-    ) -> List[Dict[str, Any]]:
+    ) -> List[ChatMessage]:
         """Get chat messages from git commits.
 
         Args:
@@ -134,44 +163,42 @@ class GitChatRepository(GitRepository):
 
         Returns:
             List of chat messages with metadata
+
+        Raises:
+            GitChatError: If branch doesn't exist or repo not initialized
         """
         if not self.repo:
             return []
 
-        # If branch is not specified, use current branch
-        if branch is None:
-            branch_ref = self.repo.head
-        else:
-            try:
-                branch_ref = self.repo.lookup_reference(f"refs/heads/{branch}")
-            except KeyError:
-                return []
+        # Get branch reference
+        try:
+            branch_ref = (
+                self.repo.head
+                if branch is None
+                else self.repo.lookup_reference(f"{BRANCH_REF_PREFIX}{branch}")
+            )
+        except KeyError:
+            raise GitChatError(f"Branch '{branch}' does not exist")
 
-        # Collect all commits first
+        # Walk commits and parse messages in one pass
         walker = self.repo.walk(branch_ref.target, pygit2.enums.SortMode.TIME)
+        messages = []
 
-        all_commits = []
         for commit in walker:
-            # Skip initial commit
-            if "Initial commit" in commit.message:
+            # Skip initial commits
+            if INITIAL_COMMIT_MESSAGE in commit.message:
                 continue
-            all_commits.append(commit)
 
-        # Parse messages first to get the actual timestamps
-        parsed_messages = []
-        for commit in all_commits:
             message_data = self._parse_commit_message(commit)
             if message_data:
-                parsed_messages.append(message_data)
+                messages.append(message_data)
 
-        # Sort by the actual timestamp from the commit message (most accurate)
-        parsed_messages.sort(key=lambda m: m["timestamp"])
-
-        # Apply limit after sorting
+        # Sort by timestamp and apply limit
+        messages.sort(key=lambda m: m.timestamp)
         if limit:
-            parsed_messages = parsed_messages[:limit]
+            messages = messages[:limit]
 
-        return parsed_messages
+        return messages
 
     def create_branch(
         self, branch_name: str, from_branch: Optional[str] = None
@@ -187,31 +214,38 @@ class GitChatRepository(GitRepository):
 
         Returns:
             True if successful, False otherwise
+
+        Raises:
+            GitChatError: If branch creation fails
         """
-        # Always create orphan branch for chat messages
-        return super().create_branch(branch_name, None)
+        try:
+            # Always create orphan branch for chat messages
+            return super().create_branch(branch_name, None)
+        except RuntimeError as e:
+            raise GitChatError(
+                f"Failed to create branch '{branch_name}': {e}"
+            ) from e
 
     def _parse_commit_message(
         self, commit: pygit2.Commit
-    ) -> Optional[Dict[str, Any]]:
+    ) -> Optional[ChatMessage]:
         """Parse commit message to extract chat data using JSON."""
-        lines = commit.message.split("\n")
-
-        if not lines or not lines[0].startswith("Chat: "):
+        if not commit.message.startswith(CHAT_COMMIT_PREFIX):
             return None
 
         try:
-            json_data = lines[0][6:].strip()
+            prefix_len = len(CHAT_COMMIT_PREFIX)
+            json_data = commit.message[prefix_len:].strip()
             data = json.loads(json_data)
         except json.JSONDecodeError:
             return None
 
-        return {
-            "message": data.get("message", ""),
-            "sender": data.get("sender", "Unknown"),
-            "timestamp": data.get("timestamp", commit.commit_time),
-            "commit_sha": str(commit.id),
-        }
+        return ChatMessage(
+            message=data.get("message", ""),
+            sender=data.get("sender", UNKNOWN_SENDER),
+            timestamp=data.get("timestamp", str(commit.commit_time)),
+            commit_sha=str(commit.id),
+        )
 
 
 # Global instance for easy access
@@ -223,7 +257,7 @@ def get_chat_repository() -> GitChatRepository:
     global _chat_repo
     if _chat_repo is None:
         # Check if repository exists before creating
-        repo_path = Path(".hyphae_chat")
+        repo_path = Path(get_repo_path())
         if not repo_path.exists():
             # Don't create repository automatically - let the app handle setup
             _chat_repo = GitChatRepository.__new__(GitChatRepository)
@@ -244,7 +278,7 @@ def create_chat_repository(
 
 
 def add_chat_message(
-    message: str, sender: str = "Unknown Sender", branch: str = "main"
+    message: str, sender: str = DEFAULT_SENDER, branch: str = "main"
 ) -> str:
     """Add a chat message to the repository.
 
@@ -255,11 +289,17 @@ def add_chat_message(
 
     Returns:
         Commit SHA
+
+    Raises:
+        GitChatError: If message cannot be added
     """
-    repo = get_chat_repository()
-    commit_sha = repo.add_message(message, sender, branch)
-    push_if_remote_exists()
-    return commit_sha
+    try:
+        repo = get_chat_repository()
+        commit_sha = repo.add_message(message, sender, branch)
+        push_if_remote_exists()
+        return commit_sha
+    except Exception as e:
+        raise GitChatError(f"Failed to add chat message: {e}") from e
 
 
 def get_chat_messages(
@@ -272,27 +312,34 @@ def get_chat_messages(
         limit: Maximum number of messages
 
     Returns:
-        List of chat messages
+        List of chat messages as dictionaries
     """
     repo = get_chat_repository()
-    return repo.get_messages(branch, limit)
+    messages = repo.get_messages(branch, limit)
+    return [message.__dict__ for message in messages]
 
 
 def push_if_remote_exists() -> None:
-    """Pushes changes to the remote if one is configured."""
-    repo = get_chat_repository()
-    if repo.has_remote():
-        logging.info("Remote found. Pulling latest changes...")
-        pull_success = repo.pull_changes()
-        if pull_success:
-            logging.info("Pull successful. Pushing changes...")
-        else:
-            logging.warning("Pull failed. Attempting push anyway...")
+    """Push changes to the remote if one is configured.
 
-        success = repo.push_changes()
-        if success:
-            logging.info("Push successful.")
-        else:
-            logging.error("Push failed.")
-    else:
+    Raises:
+        GitChatError: If push operations fail critically
+    """
+    repo = get_chat_repository()
+    if not repo.has_remote():
         logging.info("No remote configured. Skipping push.")
+        return
+
+    logging.info("Remote found. Pulling latest changes...")
+    pull_success = repo.pull_changes()
+    if pull_success:
+        logging.info("Pull successful. Pushing changes...")
+    else:
+        logging.warning("Pull failed. Attempting push anyway...")
+
+    success = repo.push_changes()
+    if success:
+        logging.info("Push successful.")
+    else:
+        logging.error("Push failed.")
+        raise GitChatError("Failed to push changes to remote")
