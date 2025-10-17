@@ -2,7 +2,7 @@
 name = "hyphae"
 version = "0.1.0"
 description = "A modern Python project"
-authors = ["Your Name <your.email@example.com>"]
+authors = ["Mensch0mat"]
 readme = "README.md"
 packages = [{include = "hyphae"}]
 

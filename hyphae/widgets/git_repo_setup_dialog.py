@@ -22,7 +22,7 @@ class GitRepoSetupDialog(Screen):
                 classes="dialog-subtitle",
             )
             yield Input(
-                placeholder="https://github.com/user/repo.git",
+                placeholder="git@github.com:<username>/<repo>.git",
                 id="git-url-input",
             )
             yield Label("", id="error-label", classes="error-message")
