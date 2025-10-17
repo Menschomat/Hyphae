@@ -12,6 +12,7 @@ from hyphae.git import (
     get_chat_repository,
 )
 from hyphae.utils.config import get_fetch_interval
+from hyphae.utils.logging import notify
 from hyphae.widgets import (
     ChatArea,
     GitRepoSetupDialog,
@@ -124,9 +125,8 @@ class HyphaeApp(App):
             return
         logging.debug("Remote configured - Fetching changes")
         if repo.is_pull_needed(branch=self.current_branch):
-            self.notify(
-                "Remote updates detected. Pulling changes...",
-                severity="warning",
+            notify(
+                self, "Remote updates detected. Pulling changes...", bell=True
             )
             if repo.pull_changes(branch=self.current_branch):
                 self.messages = get_chat_messages(self.current_branch)
