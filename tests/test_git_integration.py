@@ -46,7 +46,7 @@ class TestGitChatRepository:
         # Verify the commit exists
         commit = repo.repo[commit_sha]
         assert commit is not None
-        assert 'Chat: {"sender": "TestUser"' in commit.message
+        assert 'Chat: {"sender":"TestUser"' in commit.message
         assert "Hello, world!" in commit.message
 
     def test_get_messages(self):
@@ -63,14 +63,14 @@ class TestGitChatRepository:
         assert len(messages) == 2
 
         # Check message order (should be chronological)
-        assert messages[0]["sender"] == "User1"
-        assert messages[0]["message"] == "First message"
-        assert messages[1]["sender"] == "User2"
-        assert messages[1]["message"] == "Second message"
+        assert messages[0].sender == "User1"
+        assert messages[0].message == "First message"
+        assert messages[1].sender == "User2"
+        assert messages[1].message == "Second message"
 
         # Check that commit SHA is included
-        assert "commit_sha" in messages[0]
-        assert len(messages[0]["commit_sha"]) == 40
+        assert hasattr(messages[0], "commit_sha")
+        assert len(messages[0].commit_sha) == 40
 
     def test_create_branch(self):
         """Test creating new chat branches."""
@@ -100,11 +100,11 @@ class TestGitChatRepository:
 
         # Original branch should only have the original message
         assert len(original_branch_messages) == 1
-        assert original_branch_messages[0]["message"] == "Main branch message"
+        assert original_branch_messages[0].message == "Main branch message"
 
         # New branch should be empty (orphan branch, no inherited messages)
         assert len(new_branch_messages) == 1
-        assert new_branch_messages[0]["message"] == "New branch message"
+        assert new_branch_messages[0].message == "New branch message"
 
     def test_list_branches(self):
         """Test listing available branches."""
@@ -141,7 +141,10 @@ class TestGitChatRepository:
         repo = GitChatRepository(str(self.repo_path))
 
         # Add a message with special characters
-        test_message = "Hello, world!\nThis is a multi-line message.\nWith special chars: !@#$%^&*()"
+        test_message = (
+            "Hello, world!\nThis is a multi-line message.\n"
+            "With special chars: !@#$%^&*()"
+        )
         commit_sha = repo.add_message(test_message, "TestUser")
 
         # Retrieve and parse the message
@@ -149,10 +152,10 @@ class TestGitChatRepository:
         assert len(messages) == 1
 
         message_data = messages[0]
-        assert message_data["sender"] == "TestUser"
-        assert message_data["message"] == test_message
-        assert "commit_sha" in message_data
-        assert message_data["commit_sha"] == commit_sha
+        assert message_data.sender == "TestUser"
+        assert message_data.message == test_message
+        assert hasattr(message_data, "commit_sha")
+        assert message_data.commit_sha == commit_sha
 
     def test_empty_repository_messages(self):
         """Test getting messages from empty repository."""
@@ -176,9 +179,9 @@ class TestGitChatRepository:
 
         # Messages should be in chronological order (oldest first)
         # Git walker gives newest first, so we reverse to get chronological
-        assert messages[0]["sender"] == "User0"
-        assert messages[1]["sender"] == "User1"
-        assert messages[2]["sender"] == "User2"
+        assert messages[0].sender == "User0"
+        assert messages[1].sender == "User1"
+        assert messages[2].sender == "User2"
 
 
 def test_global_functions():
