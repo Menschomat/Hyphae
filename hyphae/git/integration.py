@@ -16,14 +16,19 @@ from .repository import GitRepository
 class GitChatRepository(GitRepository):
     """Git repository manager for chat messages using empty commits."""
 
-    def __init__(self, clone_url: Optional[str] = None):
+    def __init__(
+        self, repo_path: Optional[str] = None, clone_url: Optional[str] = None
+    ):
         """Initialize the git chat repository.
 
         Args:
             repo_path: Path to the git repository
             clone_url: URL to clone from (if None, creates local repo)
         """
-        self.repo_path = Path(get_repo_path())
+        if repo_path:
+            self.repo_path = Path(repo_path)
+        else:
+            self.repo_path = Path(get_repo_path())
         logging.info(f"Using repository at: {self.repo_path}")
         self.repo: Optional[pygit2.Repository] = None
         if clone_url:

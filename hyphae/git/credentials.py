@@ -9,8 +9,14 @@ import pygit2
 def _credentials_callback(
     url: str, username_from_url: Optional[str], allowed_types: int
 ) -> Optional[pygit2.Keypair | pygit2.UserPass]:
-    # Try SSH key first
+    # Try SSH agent first
     if allowed_types & pygit2.GIT_CREDENTIAL_SSH_KEY:
+        try:
+            return pygit2.KeypairFromAgent("git")
+        except (OSError, pygit2.GitError):
+            pass
+
+        # Fallback to SSH key file
         try:
             return pygit2.Keypair(
                 "git", "~/.ssh/id_rsa.pub", "~/.ssh/id_rsa", ""
