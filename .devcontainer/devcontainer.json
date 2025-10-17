@@ -26,7 +26,9 @@
         "oderwat.indent-rainbow",
         "mikoz.autoflake-extension",
         "KevinRose.vsc-python-indent",
-        "github.vscode-github-actions"
+        "github.vscode-github-actions",
+        "VisualStudioExptTeam.vscodeintellicode",
+        "christian-kohler.path-intellisense"
       ],
       "settings": {
         "python.defaultInterpreterPath": "/workspaces/hyphae/.venv/bin/python",
