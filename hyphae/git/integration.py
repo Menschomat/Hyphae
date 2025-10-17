@@ -244,7 +244,7 @@ def create_chat_repository(
 
 
 def add_chat_message(
-    message: str, sender: str = "You", branch: str = "main"
+    message: str, sender: str = "Unknown Sender", branch: str = "main"
 ) -> str:
     """Add a chat message to the repository.
 

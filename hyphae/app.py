@@ -11,7 +11,7 @@ from hyphae.git import (
     get_chat_messages,
     get_chat_repository,
 )
-from hyphae.utils.config import get_fetch_interval
+from hyphae.utils.config import get_fetch_interval, get_git_user_email
 from hyphae.utils.logging import notify
 from hyphae.widgets import (
     ChatArea,
@@ -99,7 +99,7 @@ class HyphaeApp(App):
         if message_text:
             # Add message as git commit
             commit_sha = add_chat_message(
-                message_text, "You", self.current_branch
+                message_text, get_git_user_email(), self.current_branch
             )
 
             # Reload messages from git to get updated list with proper

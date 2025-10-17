@@ -12,7 +12,7 @@ class ChatMessage(Static):
     def __init__(
         self,
         message: str,
-        sender: str = "You",
+        sender: str = "Unknown Sender",
         timestamp: str = "",
         **kwargs: Any,
     ) -> None:

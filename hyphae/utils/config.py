@@ -2,6 +2,7 @@ import logging
 from pathlib import Path
 from typing import Any, Dict
 
+import pygit2
 import yaml
 
 CONFIG_FILE = Path("config.yaml")
@@ -39,6 +40,24 @@ def get_fetch_interval(config_file_path: Path = CONFIG_FILE) -> int:
     config = load_config(config_file_path)
     # Default to 30 seconds if not specified
     return int(config.get("fetch_interval", 30))
+
+
+def get_git_user_name() -> str:
+    """Retrieves the Git user name from global config."""
+    try:
+        config = pygit2.Config.get_global_config()
+        return config["user.name"]
+    except (KeyError, pygit2.GitError):
+        return "Unknown"
+
+
+def get_git_user_email() -> str:
+    """Retrieves the Git user email from global config."""
+    try:
+        config = pygit2.Config.get_global_config()
+        return config["user.email"]
+    except (KeyError, pygit2.GitError):
+        return "unknown@hyphae"
 
 
 # Load configuration globally on import
