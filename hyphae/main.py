@@ -80,10 +80,6 @@ def main() -> int:
         logging.info("For now, please use --tui for the Textual interface")
         return 0
 
-    # Default to TUI mode (if no other action was taken)
-    repo_path = get_repo_path()
-    logging.info(f"Analyzing repository at: {repo_path}")
-
     try:
         run_app()
         return 0
