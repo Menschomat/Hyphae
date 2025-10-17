@@ -2,10 +2,7 @@ name: Build Windows MSI
 
 on:
   push:
-    branches: [ main, master ]
-    tags: [ 'v*' ]
-  pull_request:
-    branches: [ main, master ]
+    tags: ["v*"]
 
 jobs:
   build-msi:
@@ -15,28 +12,28 @@ jobs:
       id-token: write
       attestations: write
     steps:
-    - uses: actions/checkout@v5
-    - name: Set up Python
-      uses: actions/setup-python@v6
-      with:
-        python-version: '3.12'
+      - uses: actions/checkout@v5
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
 
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install pipx
-        pipx install poetry
-        poetry install
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pipx
+          pipx install poetry
+          poetry install
 
-    - name: Build MSI
-      run: poetry run python setup.py bdist_msi
+      - name: Build MSI
+        run: poetry run python setup.py bdist_msi
 
-    # Enable on Public-Launch
-    #- name: Generate provenance for MSI
-    #  uses: actions/attest-build-provenance@v3
-    #  with:
-    #    subject-path: dist/*.msi
-    - name: Upload MSI artifact
-      uses: actions/upload-artifact@v4
-      with:
-        path: dist/*.msi
+      # Enable on Public-Launch
+      #- name: Generate provenance for MSI
+      #  uses: actions/attest-build-provenance@v3
+      #  with:
+      #    subject-path: dist/*.msi
+      - name: Upload MSI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          path: dist/*.msi
