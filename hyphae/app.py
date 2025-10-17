@@ -11,6 +11,7 @@ from hyphae.git import (
     get_chat_messages,
     get_chat_repository,
 )
+from hyphae.utils.config import get_fetch_interval
 from hyphae.widgets import (
     ChatArea,
     GitRepoSetupDialog,
@@ -70,8 +71,9 @@ class HyphaeApp(App):
 
         self.query_one("#chat-area", ChatArea).messages = self.messages
 
-        # Set up periodic remote check (every 30 seconds)
-        self.set_interval(30, self.check_for_remote_updates)
+        # Set up periodic remote check
+        fetch_interval = get_fetch_interval()
+        self.set_interval(fetch_interval, self.check_for_remote_updates)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Handle button press events."""
@@ -265,8 +267,9 @@ class HyphaeApp(App):
 
         self.query_one("#chat-area", ChatArea).messages = self.messages
 
-        # Set up periodic remote check (every 30 seconds)
-        self.set_interval(30, self.check_for_remote_updates)
+        # Set up periodic remote check
+        fetch_interval = get_fetch_interval()
+        self.set_interval(fetch_interval, self.check_for_remote_updates)
 
     def action_help(self) -> None:
         """Show help information."""

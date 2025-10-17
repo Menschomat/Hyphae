@@ -34,5 +34,12 @@ def get_repo_path(config_file_path: Path = CONFIG_FILE) -> str:
     return str(config.get("repo_path", Path.cwd().as_posix()))
 
 
+def get_fetch_interval(config_file_path: Path = CONFIG_FILE) -> int:
+    """Retrieves the configured fetch interval in seconds."""
+    config = load_config(config_file_path)
+    # Default to 30 seconds if not specified
+    return int(config.get("fetch_interval", 30))
+
+
 # Load configuration globally on import
 CONFIG = load_config()
